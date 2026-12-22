@@ -1,0 +1,23 @@
+cmake_minimum_required(VERSION 3.16)
+project(ff_aim CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_executable(ff_aim
+    src/main.cpp
+    src/memory.cpp
+    src/scanner.cpp
+    src/config.cpp
+    src/entity.cpp
+    src/aimbot.cpp
+    src/trigger.cpp
+    src/overlay.cpp
+)
+
+target_link_libraries(ff_aim PRIVATE user32 gdi32)
+
+if(MSVC)
+    target_compile_options(ff_aim PRIVATE /W3 /O2)
+    target_link_options(ff_aim PRIVATE /SUBSYSTEM:WINDOWS)
+endif()
