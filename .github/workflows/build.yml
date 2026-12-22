@@ -1,0 +1,61 @@
+name: Build FF Aim Panel
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure CMake
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Assemble release folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item build\Release\ff_aim.exe dist\
+          Copy-Item README.md dist\README.md
+          Copy-Item SETUP_GUIDE.md dist\SETUP_GUIDE.md
+          @"
+# FF Aim config — edit then press F3 in-game
+# Leave offsets at 0 to use auto-scanner.
+aimFov=120
+aimSmooth=4
+aimMaxStep=40
+aimKey=2
+headshotOnly=1
+humanize=1
+triggerEnabled=0
+triggerFov=12
+drawFov=1
+drawSnapline=0
+drawPanel=1
+boneHead=0x1A8
+boneNeck=0x1AC
+offsetEntityList=0x0
+offsetEntityCount=0x0
+offsetViewMatrix=0x0
+offsetLocalPlayer=0x0
+"@ | Set-Content -Path dist\ff_aim.ini -Encoding ASCII
+
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist\* -DestinationPath ff-aim-panel.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ff-aim-panel
+          path: ff-aim-panel.zip
