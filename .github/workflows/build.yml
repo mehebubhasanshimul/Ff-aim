@@ -9,7 +9,7 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -18,10 +18,340 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.3.1'
+      - name: Generate Android project
+        run: |
+          rm -rf android
+          mkdir -p android/app/src/main/java/com/dotbhai/ffaim
+          mkdir -p android/app/src/main/res/layout
+          mkdir -p android/app/src/main/res/values
+
+          cat > android/settings.gradle << 'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "FFAimMobile"
+          include ':app'
+          EOF
+
+          cat > android/build.gradle << 'EOF'
+          plugins {
+              id 'com.android.application' version '8.1.0' apply false
+          }
+          EOF
+
+          cat > android/gradle.properties << 'EOF'
+          org.gradle.jvmargs=-Xmx2048m
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          EOF
+
+          cat > android/app/build.gradle << 'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace 'com.dotbhai.ffaim'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.dotbhai.ffaim"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+              buildTypes {
+                  release { minifyEnabled false }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+              implementation 'com.google.android.material:material:1.9.0'
+          }
+          EOF
+
+          cat > android/app/src/main/AndroidManifest.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <application
+                  android:allowBackup="true"
+                  android:label="FF Aim Panel"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <service android:name=".OverlayService" android:exported="false" />
+              </application>
+          </manifest>
+          EOF
+
+          cat > android/app/src/main/res/values/styles.xml << 'EOF'
+          <resources>
+              <style name="Theme.AppCompat.DayNight.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+                  <item name="android:windowBackground">#121212</item>
+              </style>
+          </resources>
+          EOF
+
+          cat > android/app/src/main/res/layout/activity_main.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:padding="24dp"
+              android:background="#121212">
+              <TextView
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:text="FF Aim Panel"
+                  android:textColor="#00FF00"
+                  android:textSize="24sp"
+                  android:textStyle="bold" />
+              <Switch
+                  android:id="@+id/switchOverlay"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="20dp"
+                  android:text="Enable Floating Panel"
+                  android:textColor="#FFFFFF" />
+              <Switch
+                  android:id="@+id/switchHeadshot"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="16dp"
+                  android:text="Headshot Only"
+                  android:textColor="#FFFFFF"
+                  android:checked="true" />
+              <TextView
+                  android:id="@+id/tvFov"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="20dp"
+                  android:text="FOV Radius (120)"
+                  android:textColor="#FFFFFF" />
+              <SeekBar
+                  android:id="@+id/seekFov"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:max="300"
+                  android:progress="120" />
+              <TextView
+                  android:id="@+id/tvSmooth"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="20dp"
+                  android:text="Aim Smooth (4)"
+                  android:textColor="#FFFFFF" />
+              <SeekBar
+                  android:id="@+id/seekSmooth"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:max="10"
+                  android:progress="4" />
+              <Button
+                  android:id="@+id/btnSave"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="30dp"
+                  android:text="Apply & Start Panel"
+                  android:backgroundTint="#00AA00"
+                  android:textColor="#FFFFFF" />
+          </LinearLayout>
+          EOF
+
+          cat > android/app/src/main/java/com/dotbhai/ffaim/MainActivity.java << 'EOF'
+          package com.dotbhai.ffaim;
+
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.provider.Settings;
+          import android.widget.Button;
+          import android.widget.SeekBar;
+          import android.widget.Switch;
+          import android.widget.TextView;
+          import android.widget.Toast;
+          import androidx.appcompat.app.AppCompatActivity;
+
+          public class MainActivity extends AppCompatActivity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  setContentView(R.layout.activity_main);
+
+                  Switch swOverlay = findViewById(R.id.switchOverlay);
+                  Switch swHeadshot = findViewById(R.id.switchHeadshot);
+                  SeekBar seekFov = findViewById(R.id.seekFov);
+                  SeekBar seekSmooth = findViewById(R.id.seekSmooth);
+                  TextView tvFov = findViewById(R.id.tvFov);
+                  TextView tvSmooth = findViewById(R.id.tvSmooth);
+                  Button btnSave = findViewById(R.id.btnSave);
+
+                  seekFov.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                      public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                          tvFov.setText("FOV Radius (" + p + ")");
+                      }
+                      public void onStartTrackingTouch(SeekBar sb) {}
+                      public void onStopTrackingTouch(SeekBar sb) {}
+                  });
+
+                  seekSmooth.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                      public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                          tvSmooth.setText("Aim Smooth (" + (p == 0 ? 1 : p) + ")");
+                      }
+                      public void onStartTrackingTouch(SeekBar sb) {}
+                      public void onStopTrackingTouch(SeekBar sb) {}
+                  });
+
+                  btnSave.setOnClickListener(v -> {
+                      if (swOverlay.isChecked()) {
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+                              Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                      Uri.parse("package:" + getPackageName()));
+                              startActivity(intent);
+                              Toast.makeText(this, "Grant overlay permission and come back", Toast.LENGTH_LONG).show();
+                          } else {
+                              Intent svc = new Intent(this, OverlayService.class);
+                              svc.putExtra("fov", seekFov.getProgress());
+                              svc.putExtra("smooth", Math.max(1, seekSmooth.getProgress()));
+                              svc.putExtra("headshot", swHeadshot.isChecked());
+                              startService(svc);
+                              finish();
+                          }
+                      } else {
+                          stopService(new Intent(this, OverlayService.class));
+                          Toast.makeText(this, "Panel stopped", Toast.LENGTH_SHORT).show();
+                      }
+                  });
+              }
+          }
+          EOF
+
+          cat > android/app/src/main/java/com/dotbhai/ffaim/OverlayService.java << 'EOF'
+          package com.dotbhai.ffaim;
+
+          import android.app.Service;
+          import android.content.Intent;
+          import android.graphics.Canvas;
+          import android.graphics.Color;
+          import android.graphics.Paint;
+          import android.graphics.PixelFormat;
+          import android.os.IBinder;
+          import android.view.Gravity;
+          import android.view.MotionEvent;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.widget.FrameLayout;
+          import android.widget.TextView;
+
+          public class OverlayService extends Service {
+              private WindowManager wm;
+              private View overlayView;
+              private int fov = 120;
+              private int smooth = 4;
+              private boolean headshot = true;
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+              }
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  if (intent != null) {
+                      fov = intent.getIntExtra("fov", 120);
+                      smooth = intent.getIntExtra("smooth", 4);
+                      headshot = intent.getBooleanExtra("headshot", true);
+                  }
+                  if (overlayView == null) showOverlay();
+                  return START_STICKY;
+              }
+
+              private void showOverlay() {
+                  FrameLayout root = new FrameLayout(this);
+                  View circle = new View(this) {
+                      @Override
+                      protected void onDraw(Canvas canvas) {
+                          super.onDraw(canvas);
+                          Paint p = new Paint();
+                          p.setColor(Color.GREEN);
+                          p.setStyle(Paint.Style.STROKE);
+                          p.setStrokeWidth(4f);
+                          canvas.drawCircle(canvas.getWidth() / 2f, canvas.getHeight() / 2f, fov, p);
+                          canvas.drawLine(canvas.getWidth()/2f - 30, canvas.getHeight()/2f,
+                                          canvas.getWidth()/2f + 30, canvas.getHeight()/2f, p);
+                          canvas.drawLine(canvas.getWidth()/2f, canvas.getHeight()/2f - 30,
+                                          canvas.getWidth()/2f, canvas.getHeight()/2f + 30, p);
+                      }
+                  };
+
+                  TextView panel = new TextView(this);
+                  panel.setText("FF Aim | FOV:" + fov + " SM:" + smooth + " HS:" + (headshot ? 1 : 0));
+                  panel.setTextColor(Color.GREEN);
+                  panel.setBackgroundColor(Color.argb(120, 0, 0, 0));
+                  panel.setPadding(20, 10, 20, 10);
+
+                  root.addView(circle, new FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.MATCH_PARENT,
+                          FrameLayout.LayoutParams.MATCH_PARENT));
+
+                  FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.WRAP_CONTENT,
+                          FrameLayout.LayoutParams.WRAP_CONTENT);
+                  panelParams.gravity = Gravity.TOP | Gravity.START;
+                  panelParams.setMargins(40, 100, 0, 0);
+                  root.addView(panel, panelParams);
+
+                  int type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+                  WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                          WindowManager.LayoutParams.MATCH_PARENT,
+                          WindowManager.LayoutParams.MATCH_PARENT,
+                          type,
+                          WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
+                          WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE |
+                          WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                          PixelFormat.TRANSLUCENT);
+
+                  wm.addView(root, lp);
+                  overlayView = root;
+              }
+
+              @Override
+              public void onDestroy() {
+                  if (overlayView != null) {
+                      wm.removeView(overlayView);
+                      overlayView = null;
+                  }
+                  super.onDestroy();
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) { return null; }
+          }
+          EOF
 
       - name: Setup Android SDK
         run: |
@@ -38,7 +368,12 @@ jobs:
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
           echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
 
-      - name: Build APK with Gradle
+      - name: Setup Gradle 8.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.2'
+
+      - name: Build APK
         working-directory: ./android
         run: gradle assembleDebug --no-daemon
 
