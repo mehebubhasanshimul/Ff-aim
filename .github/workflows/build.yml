@@ -60,6 +60,7 @@ jobs:
           org.gradle.jvmargs=-Xmx2048m
           android.useAndroidX=true
           android.nonTransitiveRClass=true
+          android.suppressUnsupportedCompileSdk=34
           EOF
 
           cat > android/local.properties << 'EOF'
@@ -184,7 +185,7 @@ jobs:
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:layout_marginTop="30dp"
-                  android:text="Apply & Start Panel"
+                  android:text="Apply and Start Panel"
                   android:backgroundTint="#00AA00"
                   android:textColor="#FFFFFF" />
           </LinearLayout>
