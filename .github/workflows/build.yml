@@ -21,13 +21,13 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Fix SDK env paths
+      - name: Fix SDK paths
         run: |
           echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
           echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
           echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
 
-      - name: Generate Android project v6
+      - name: Generate Android project v7 FINAL
         run: |
           rm -rf android
           mkdir -p android/app/src/main/java/com/dotbhai/ffaim
@@ -84,8 +84,8 @@ jobs:
                   applicationId "com.dotbhai.ffaim"
                   minSdk 26
                   targetSdk 34
-                  versionCode 6
-                  versionName "6.0"
+                  versionCode 7
+                  versionName "7.0"
               }
               buildTypes {
                   release { minifyEnabled false }
@@ -115,7 +115,7 @@ jobs:
                   android:allowBackup="true"
                   android:icon="@mipmap/ic_launcher"
                   android:roundIcon="@mipmap/ic_launcher"
-                  android:label="FF Aim Ultra"
+                  android:label="SHADOW JOKER AIM"
                   android:supportsRtl="true"
                   android:theme="@style/AppTheme">
 
@@ -156,22 +156,23 @@ jobs:
               android:accessibilityFlags="flagDefault"
               android:canPerformGestures="true"
               android:canRetrieveWindowContent="true"
-              android:notificationTimeout="30" />
+              android:notificationTimeout="20" />
           EOF
 
           cat > android/app/src/main/res/values/colors.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <color name="bg_dark">#020504</color>
+              <color name="bg_dark">#030406</color>
+              <color name="neon_red">#FF1A3C</color>
+              <color name="neon_red_soft">#FF3366</color>
               <color name="neon_green">#00FF88</color>
               <color name="neon_cyan">#00E5FF</color>
-              <color name="neon_red">#FF3366</color>
           </resources>
           EOF
 
           cat > android/app/src/main/res/values/strings.xml << 'EOF'
           <resources>
-              <string name="app_name">FF Aim Ultra</string>
+              <string name="app_name">SHADOW JOKER AIM</string>
           </resources>
           EOF
 
@@ -185,33 +186,39 @@ jobs:
           </resources>
           EOF
 
-          cat > android/app/src/main/res/drawable/bg_hacker.xml << 'EOF'
+          cat > android/app/src/main/res/drawable/bg_red_panel.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
               <gradient
                   android:angle="270"
-                  android:startColor="#05140E"
-                  android:centerColor="#020A07"
-                  android:endColor="#000000" />
-              <corners android:radius="6dp" />
-              <stroke android:width="1dp" android:color="#00FF88" />
-          </shape>
-          EOF
-
-          cat > android/app/src/main/res/drawable/bg_button_hack.xml << 'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <solid android:color="#00FF88" />
-              <corners android:radius="6dp" />
-          </shape>
-          EOF
-
-          cat > android/app/src/main/res/drawable/bg_panel_float.xml << 'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <solid android:color="#DD000000" />
+                  android:startColor="#160507"
+                  android:centerColor="#0A0204"
+                  android:endColor="#020101" />
               <corners android:radius="8dp" />
-              <stroke android:width="1.5dp" android:color="#00FF88" />
+              <stroke android:width="2dp" android:color="#FF1A3C" />
+          </shape>
+          EOF
+
+          cat > android/app/src/main/res/drawable/bg_red_button.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <gradient
+                  android:angle="0"
+                  android:startColor="#FF1A3C"
+                  android:endColor="#FF3366" />
+              <corners android:radius="6dp" />
+              <stroke android:width="1dp" android:color="#FF8899" />
+          </shape>
+          EOF
+
+          cat > android/app/src/main/res/drawable/bg_float_bubble.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+              <gradient
+                  android:angle="45"
+                  android:startColor="#CCFF1A3C"
+                  android:endColor="#CC3D000A" />
+              <stroke android:width="2dp" android:color="#FF3366" />
           </shape>
           EOF
 
@@ -221,14 +228,14 @@ jobs:
               android:height="108dp"
               android:viewportWidth="108"
               android:viewportHeight="108">
-              <path android:fillColor="#020504" android:pathData="M0,0h108v108h-108z"/>
-              <path android:strokeColor="#00FF88" android:strokeWidth="3"
-                  android:pathData="M54,20 A34,34 0 1,1 53.99,20 Z"/>
-              <path android:strokeColor="#00E5FF" android:strokeWidth="3"
-                  android:pathData="M54,32 A22,22 0 1,1 53.99,32 Z"/>
-              <path android:strokeColor="#00FF88" android:strokeWidth="3"
-                  android:pathData="M54,14 L54,42 M54,66 L54,94 M14,54 L42,54 M66,54 L94,54"/>
-              <path android:fillColor="#FF3366" android:pathData="M54,49 A5,5 0 1,1 53.99,49 Z"/>
+              <path android:fillColor="#030406" android:pathData="M0,0h108v108h-108z"/>
+              <path android:strokeColor="#FF1A3C" android:strokeWidth="3.5"
+                  android:pathData="M54,18 A36,36 0 1,1 53.99,18 Z"/>
+              <path android:strokeColor="#FF3366" android:strokeWidth="2.5"
+                  android:pathData="M54,30 A24,24 0 1,1 53.99,30 Z"/>
+              <path android:strokeColor="#00FF88" android:strokeWidth="2.5"
+                  android:pathData="M54,12 L54,40 M54,68 L54,96 M12,54 L40,54 M68,54 L96,54"/>
+              <path android:fillColor="#00E5FF" android:pathData="M54,49 A5,5 0 1,1 53.99,49 Z"/>
           </vector>
           EOF
 
@@ -245,7 +252,7 @@ jobs:
           <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:background="#020504"
+              android:background="#030406"
               android:fillViewport="true">
               <LinearLayout
                   android:layout_width="match_parent"
@@ -258,25 +265,25 @@ jobs:
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
                       android:gravity="center"
-                      android:text="◢ FF AIM ULTRA ◣"
-                      android:textColor="#00FF88"
+                      android:text="◢ SHADOW JOKER ◣"
+                      android:textColor="#FF1A3C"
                       android:textSize="26sp"
                       android:textStyle="bold"
                       android:fontFamily="monospace"
-                      android:letterSpacing="0.15"
-                      android:shadowColor="#00FF88"
-                      android:shadowRadius="18" />
+                      android:letterSpacing="0.12"
+                      android:shadowColor="#FF1A3C"
+                      android:shadowRadius="20" />
 
                   <TextView
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
                       android:gravity="center"
                       android:layout_marginTop="4dp"
-                      android:text="[ v6.0 // FULL POWER ]"
+                      android:text="[ v7.0 // AIM ULTRA // CREATE BY SHADOW JOKER ]"
                       android:textColor="#00E5FF"
-                      android:textSize="12sp"
+                      android:textSize="11sp"
                       android:fontFamily="monospace"
-                      android:letterSpacing="0.2" />
+                      android:letterSpacing="0.15" />
 
                   <TextView
                       android:id="@+id/tvTerminal"
@@ -284,32 +291,26 @@ jobs:
                       android:layout_height="wrap_content"
                       android:layout_marginTop="12dp"
                       android:padding="10dp"
-                      android:background="@drawable/bg_hacker"
+                      android:background="@drawable/bg_red_panel"
                       android:textColor="#00FF88"
                       android:textSize="11sp"
                       android:fontFamily="monospace"
                       android:lineSpacingExtra="3dp"
-                      android:text="> initializing full power engine...\n> multi-pass detector online\n> snap aim module armed\n> waiting for capture..." />
-
-                  <View
-                      android:layout_width="match_parent"
-                      android:layout_height="1dp"
-                      android:layout_marginTop="14dp"
-                      android:layout_marginBottom="14dp"
-                      android:background="#0A3D2A" />
+                      android:text="> shadow joker core loading...\n> enemy scanner online\n> headshot drag engine armed\n> waiting for capture..." />
 
                   <LinearLayout
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
+                      android:layout_marginTop="14dp"
                       android:orientation="vertical"
-                      android:background="@drawable/bg_hacker"
+                      android:background="@drawable/bg_red_panel"
                       android:padding="14dp">
 
                       <TextView
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
                           android:text="[ COMBAT CONFIG ]"
-                          android:textColor="#00E5FF"
+                          android:textColor="#FF3366"
                           android:textSize="12sp"
                           android:fontFamily="monospace" />
 
@@ -318,8 +319,8 @@ jobs:
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
                           android:layout_marginTop="6dp"
-                          android:text="ESP OVERLAY"
-                          android:textColor="#E8FFF5"
+                          android:text="ESP OVERLAY + FLOAT BUBBLE"
+                          android:textColor="#FFE8EC"
                           android:fontFamily="monospace"
                           android:checked="true" />
 
@@ -327,8 +328,8 @@ jobs:
                           android:id="@+id/switchHeadshot"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
-                          android:text="AUTO AIM ASSIST"
-                          android:textColor="#E8FFF5"
+                          android:text="AUTO HEADSHOT DRAG"
+                          android:textColor="#FFE8EC"
                           android:fontFamily="monospace"
                           android:checked="true" />
 
@@ -337,7 +338,7 @@ jobs:
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
                           android:text="SNAP AIM (FAST)"
-                          android:textColor="#E8FFF5"
+                          android:textColor="#FFE8EC"
                           android:fontFamily="monospace"
                           android:checked="true" />
 
@@ -346,7 +347,7 @@ jobs:
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
                           android:text="AUTO FIRE ON LOCK"
-                          android:textColor="#E8FFF5"
+                          android:textColor="#FFE8EC"
                           android:fontFamily="monospace"
                           android:checked="false" />
 
@@ -355,7 +356,7 @@ jobs:
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
                           android:text="FOV RING"
-                          android:textColor="#E8FFF5"
+                          android:textColor="#FFE8EC"
                           android:fontFamily="monospace"
                           android:checked="true" />
 
@@ -364,45 +365,45 @@ jobs:
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
                           android:layout_marginTop="8dp"
-                          android:text="RANGE : 140"
-                          android:textColor="#00E5FF"
+                          android:text="RANGE : 160"
+                          android:textColor="#FF8899"
                           android:textSize="12sp"
                           android:fontFamily="monospace" />
                       <SeekBar android:id="@+id/seekFov"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
-                          android:max="300" android:progress="140"
-                          android:progressTint="#00FF88" android:thumbTint="#00FF88" />
+                          android:max="360" android:progress="160"
+                          android:progressTint="#FF1A3C" android:thumbTint="#FF1A3C" />
 
                       <TextView
                           android:id="@+id/tvSmooth"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
                           android:layout_marginTop="6dp"
-                          android:text="SMOOTH : 3"
-                          android:textColor="#00E5FF"
+                          android:text="SMOOTH : 2"
+                          android:textColor="#FF8899"
                           android:textSize="12sp"
                           android:fontFamily="monospace" />
                       <SeekBar android:id="@+id/seekSmooth"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
-                          android:max="10" android:progress="3"
-                          android:progressTint="#00FF88" android:thumbTint="#00FF88" />
+                          android:max="10" android:progress="2"
+                          android:progressTint="#FF1A3C" android:thumbTint="#FF1A3C" />
 
                       <TextView
                           android:id="@+id/tvSens"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
                           android:layout_marginTop="6dp"
-                          android:text="SENSITIVITY : 55"
-                          android:textColor="#00E5FF"
+                          android:text="SENSITIVITY : 65"
+                          android:textColor="#FF8899"
                           android:textSize="12sp"
                           android:fontFamily="monospace" />
                       <SeekBar android:id="@+id/seekSens"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
-                          android:max="100" android:progress="55"
-                          android:progressTint="#00FF88" android:thumbTint="#00FF88" />
+                          android:max="100" android:progress="65"
+                          android:progressTint="#FF1A3C" android:thumbTint="#FF1A3C" />
                   </LinearLayout>
 
                   <Button
@@ -411,11 +412,11 @@ jobs:
                       android:layout_height="48dp"
                       android:layout_marginTop="14dp"
                       android:text="▶ ENABLE AIM ENGINE"
-                      android:textColor="#020504"
+                      android:textColor="#FFFFFF"
                       android:textStyle="bold"
                       android:textSize="13sp"
                       android:fontFamily="monospace"
-                      android:background="@drawable/bg_button_hack" />
+                      android:background="@drawable/bg_red_button" />
 
                   <Button
                       android:id="@+id/btnCapture"
@@ -423,32 +424,32 @@ jobs:
                       android:layout_height="48dp"
                       android:layout_marginTop="10dp"
                       android:text="▶ GRANT SCREEN ACCESS"
-                      android:textColor="#020504"
+                      android:textColor="#FFFFFF"
                       android:textStyle="bold"
                       android:textSize="13sp"
                       android:fontFamily="monospace"
-                      android:background="@drawable/bg_button_hack" />
+                      android:background="@drawable/bg_red_button" />
 
                   <Button
                       android:id="@+id/btnSave"
                       android:layout_width="match_parent"
                       android:layout_height="52dp"
                       android:layout_marginTop="10dp"
-                      android:text="▶ DEPLOY FULL POWER"
-                      android:textColor="#020504"
+                      android:text="▶ DEPLOY SHADOW ENGINE"
+                      android:textColor="#FFFFFF"
                       android:textStyle="bold"
                       android:textSize="14sp"
                       android:fontFamily="monospace"
-                      android:background="@drawable/bg_button_hack" />
+                      android:background="@drawable/bg_red_button" />
 
                   <TextView
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
                       android:layout_marginTop="12dp"
                       android:gravity="center"
-                      android:text="// full power mode // screen-based detection // use burner"
-                      android:textColor="#3D7A64"
-                      android:textSize="10sp"
+                      android:text="CREATE BY SHADOW JOKER // v7.0 FINAL"
+                      android:textColor="#FF1A3C"
+                      android:textSize="11sp"
                       android:fontFamily="monospace" />
               </LinearLayout>
           </ScrollView>
@@ -458,9 +459,9 @@ jobs:
           package com.dotbhai.ffaim;
 
           public class Config {
-              public static int fov = 140;
-              public static int smooth = 3;
-              public static int sens = 55;
+              public static int fov = 160;
+              public static int smooth = 2;
+              public static int sens = 65;
               public static boolean headshot = true;
               public static boolean snapMode = true;
               public static boolean autoFire = false;
@@ -515,8 +516,8 @@ jobs:
                   Button btnCapture = findViewById(R.id.btnCapture);
                   Button btnSave = findViewById(R.id.btnSave);
 
-                  pulse = ValueAnimator.ofFloat(0.55f, 1f);
-                  pulse.setDuration(1100);
+                  pulse = ValueAnimator.ofFloat(0.6f, 1f);
+                  pulse.setDuration(1000);
                   pulse.setRepeatMode(ValueAnimator.REVERSE);
                   pulse.setRepeatCount(ValueAnimator.INFINITE);
                   pulse.addUpdateListener(a -> tvTitle.setAlpha((float) a.getAnimatedValue()));
@@ -527,7 +528,7 @@ jobs:
                   seekSens.setOnSeekBarChangeListener(simple((sb, p) -> tvSens.setText("SENSITIVITY : " + p)));
 
                   btnAccess.setOnClickListener(v -> {
-                      tvTerminal.setText("> opening accessibility...\n> enable FF Aim Ultra");
+                      tvTerminal.setText("> opening accessibility...\n> enable SHADOW JOKER AIM");
                       startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
                   });
 
@@ -566,8 +567,8 @@ jobs:
                       svc.putExtra("code", OverlayService.resultCode);
                       svc.putExtra("data", OverlayService.resultData);
                       startForegroundService(svc);
-                      tvTerminal.setText("> FULL POWER ONLINE\n> snap aim armed\n> auto fire: " + (Config.autoFire ? "ON" : "OFF"));
-                      Toast.makeText(this, "FULL POWER ACTIVE", Toast.LENGTH_SHORT).show();
+                      tvTerminal.setText("> SHADOW ENGINE ONLINE\n> bubble floating active\n> headshot drag armed");
+                      Toast.makeText(this, "SHADOW JOKER ACTIVE", Toast.LENGTH_SHORT).show();
                       finish();
                   });
               }
@@ -624,7 +625,7 @@ jobs:
                   p.moveTo(fromX, fromY);
                   p.lineTo(toX, toY);
                   GestureDescription.StrokeDescription stroke =
-                          new GestureDescription.StrokeDescription(p, 0, Math.max(8, duration));
+                          new GestureDescription.StrokeDescription(p, 0, Math.max(6, duration));
                   GestureDescription.Builder b = new GestureDescription.Builder();
                   b.addStroke(stroke);
                   try { dispatchGesture(b.build(), null, null); } catch (Exception ignored) {}
@@ -632,12 +633,12 @@ jobs:
 
               public void tap(float x, float y) {
                   long now = System.currentTimeMillis();
-                  if (now - lastTap < 90) return;
+                  if (now - lastTap < 80) return;
                   lastTap = now;
                   Path p = new Path();
                   p.moveTo(x, y);
                   GestureDescription.StrokeDescription stroke =
-                          new GestureDescription.StrokeDescription(p, 0, 30);
+                          new GestureDescription.StrokeDescription(p, 0, 25);
                   GestureDescription.Builder b = new GestureDescription.Builder();
                   b.addStroke(stroke);
                   try { dispatchGesture(b.build(), null, null); } catch (Exception ignored) {}
@@ -663,16 +664,18 @@ jobs:
                   List<Head> out = new ArrayList<>();
                   if (src == null) return out;
 
-                  int sw = 200;
+                  int sw = 180;
                   int sh = Math.max(1, (int)(src.getHeight() * (sw / (float)src.getWidth())));
                   Bitmap small = Bitmap.createScaledBitmap(src, sw, sh, false);
 
                   int step = 2;
-                  int minCount = Math.max(2, 8 - sensitivity / 12);
-                  boolean[][] mask = new boolean[sw / step + 1][sh / step + 1];
+                  int minCount = Math.max(2, 10 - sensitivity / 12);
+                  int cols = sw / step + 1;
+                  int rows = sh / step + 1;
+                  boolean[][] mask = new boolean[cols][rows];
 
-                  int maxY = (int)(sh * 0.82f);
-                  int skipTop = (int)(sh * 0.06f);
+                  int maxY = (int)(sh * 0.85f);
+                  int skipTop = (int)(sh * 0.05f);
 
                   for (int y = skipTop; y < maxY; y += step) {
                       for (int x = 0; x < sw; x += step) {
@@ -681,25 +684,30 @@ jobs:
                           int g = (c >> 8) & 0xFF;
                           int b = c & 0xFF;
 
-                          boolean skin = (r > 85 && g > 35 && b > 15 && r > g && r > b
-                                  && (r - Math.min(g, b)) > 12 && Math.abs(r - g) > 12 && r < 252);
+                          // Skin / tan head
+                          boolean skin = (r > 75 && g > 30 && b > 12 && r > g && r > b
+                                  && (r - Math.min(g, b)) > 10 && Math.abs(r - g) > 10 && r < 253);
 
-                          // bright/contrast pass for helmets/highlight heads
+                          // Bright helmet / highlight
                           int lum = (r * 30 + g * 59 + b * 11) / 100;
-                          boolean brightHead = lum > 180 && r >= g && g >= b;
+                          boolean brightHead = lum > 170 && r >= g && g >= b;
 
-                          // dark silhouette pass
-                          boolean darkHead = lum < 45 && r < 60 && g < 60 && b < 60;
+                          // Saturated red/orange head
+                          boolean warm = r > 140 && g < 110 && b < 80;
 
-                          boolean hit = skin || brightHead || (darkHead && sensitivity > 55);
-                          if (hit) mask[x / step][y / step] = true;
+                          // Dark silhouette head (only when sens high)
+                          boolean darkHead = sensitivity > 50 && lum < 55 && r < 70 && g < 70 && b < 70;
+
+                          if (skin || brightHead || warm || darkHead) {
+                              mask[x / step][y / step] = true;
+                          }
                       }
                   }
                   small.recycle();
 
-                  boolean[][] vis = new boolean[mask.length][mask[0].length];
-                  for (int i = 0; i < mask.length; i++) {
-                      for (int j = 0; j < mask[0].length; j++) {
+                  boolean[][] vis = new boolean[cols][rows];
+                  for (int i = 0; i < cols; i++) {
+                      for (int j = 0; j < rows; j++) {
                           if (!mask[i][j] || vis[i][j]) continue;
                           ArrayDeque<int[]> q = new ArrayDeque<>();
                           q.add(new int[]{i, j});
@@ -715,7 +723,7 @@ jobs:
                               if (p[1] > maxJ) maxJ = p[1];
                               for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
                                   int ni = p[0] + dx, nj = p[1] + dy;
-                                  if (ni < 0 || nj < 0 || ni >= mask.length || nj >= mask[0].length) continue;
+                                  if (ni < 0 || nj < 0 || ni >= cols || nj >= rows) continue;
                                   if (mask[ni][nj] && !vis[ni][nj]) { vis[ni][nj] = true; q.add(new int[]{ni, nj}); }
                               }
                           }
@@ -724,7 +732,7 @@ jobs:
                               int bh = (maxJ - minJ + 1) * step;
                               if (bh == 0) continue;
                               float ratio = bw / (float) bh;
-                              if (ratio > 0.25f && ratio < 2.6f && bw < sw * 0.45f) {
+                              if (ratio > 0.22f && ratio < 2.8f && bw < sw * 0.5f) {
                                   float cx = (sumX / cnt) * step;
                                   float cy = (sumY / cnt) * step;
                                   float scaleX = fullW / (float) sw;
@@ -752,7 +760,6 @@ jobs:
           import android.graphics.Color;
           import android.graphics.Paint;
           import android.graphics.PixelFormat;
-          import android.graphics.Rect;
           import android.hardware.display.DisplayManager;
           import android.hardware.display.VirtualDisplay;
           import android.media.Image;
@@ -812,7 +819,7 @@ jobs:
               private void createChannel() {
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                       NotificationChannel ch = new NotificationChannel("ff_aim",
-                              "FF Aim Ultra", NotificationManager.IMPORTANCE_LOW);
+                              "SHADOW JOKER AIM", NotificationManager.IMPORTANCE_LOW);
                       NotificationManager nm = getSystemService(NotificationManager.class);
                       nm.createNotificationChannel(ch);
                   }
@@ -822,8 +829,8 @@ jobs:
                   Notification.Builder b = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                           ? new Notification.Builder(this, "ff_aim")
                           : new Notification.Builder(this);
-                  return b.setContentTitle("FF Aim Ultra v6 — FULL POWER")
-                          .setContentText("Snap aim + ESP engine running")
+                  return b.setContentTitle("SHADOW JOKER AIM v7")
+                          .setContentText("Enemy tracker + headshot drag running")
                           .setSmallIcon(android.R.drawable.ic_menu_compass).build();
               }
 
@@ -834,7 +841,7 @@ jobs:
                   if (projection == null) return;
 
                   imageReader = ImageReader.newInstance(screenW, screenH, PixelFormat.RGBA_8888, 2);
-                  vDisplay = projection.createVirtualDisplay("FFAim",
+                  vDisplay = projection.createVirtualDisplay("ShadowJoker",
                           screenW, screenH, screenDpi,
                           DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
                           imageReader.getSurface(), null, bgHandler);
@@ -845,7 +852,7 @@ jobs:
                           img = reader.acquireLatestImage();
                           if (img == null) return;
                           long now = System.currentTimeMillis();
-                          if (now - lastScan < 60) return;
+                          if (now - lastScan < 50) { img.close(); return; }
                           lastScan = now;
                           Bitmap bmp = imageToBitmap(img);
                           img.close(); img = null;
@@ -884,14 +891,14 @@ jobs:
               private void doAim(List<HeadDetector.Head> heads) {
                   if (AimAccessibilityService.instance == null || heads == null || heads.isEmpty()) return;
                   long now = System.currentTimeMillis();
-                  if (now - lastAim < 40) return;
+                  if (now - lastAim < 35) return;
                   lastAim = now;
                   float cx = screenW / 2f, cy = screenH / 2f;
                   HeadDetector.Head best = null; float bestD = Float.MAX_VALUE;
                   for (HeadDetector.Head h : heads) {
                       float dx = h.x - cx, dy = h.y - cy;
                       float d = (float)Math.sqrt(dx*dx + dy*dy);
-                      if (d < bestD && d <= Config.fov * 3.0f) { bestD = d; best = h; }
+                      if (d < bestD && d <= Config.fov * 3.2f) { bestD = d; best = h; }
                   }
                   if (best == null) return;
                   float dx = best.x - cx, dy = best.y - cy;
@@ -899,19 +906,19 @@ jobs:
                   float factor;
                   float maxStep;
                   if (Config.snapMode) {
-                      factor = Math.min(0.6f, 0.35f + Config.sens / 220f);
-                      maxStep = 45f;
+                      factor = Math.min(0.75f, 0.4f + Config.sens / 180f);
+                      maxStep = 55f;
                   } else {
-                      factor = Math.min(0.3f, 0.18f / Math.max(1, Config.smooth) + Config.sens / 1500f);
-                      maxStep = 24f;
+                      factor = Math.min(0.35f, 0.2f / Math.max(1, Config.smooth) + Config.sens / 1400f);
+                      maxStep = 28f;
                   }
 
                   float stepX = dx * factor, stepY = dy * factor;
                   float mag = (float)Math.sqrt(stepX*stepX + stepY*stepY);
                   if (mag > maxStep) { stepX = stepX / mag * maxStep; stepY = stepY / mag * maxStep; }
-                  AimAccessibilityService.instance.drag(cx, cy, cx + stepX, cy + stepY, 24);
+                  AimAccessibilityService.instance.drag(cx, cy, cx + stepX, cy + stepY, 20);
 
-                  if (Config.autoFire && bestD < 90 && now - lastFire > 180) {
+                  if (Config.autoFire && bestD < 95 && now - lastFire > 160) {
                       lastFire = now;
                       AimAccessibilityService.instance.tap(screenW * 0.88f, screenH * 0.78f);
                   }
@@ -938,13 +945,15 @@ jobs:
                           PixelFormat.TRANSLUCENT);
                   wm.addView(espRoot, rootLp);
 
-                  TextView panel = new TextView(this);
-                  panel.setText("▣ AIM\n● LIVE");
-                  panel.setTextColor(Color.parseColor("#00FF88"));
-                  panel.setTextSize(11);
-                  panel.setTypeface(android.graphics.Typeface.MONOSPACE);
-                  panel.setPadding(18, 12, 18, 12);
-                  panel.setBackgroundResource(R.drawable.bg_panel_float);
+                  // Floating circular bubble (draggable, stays above apps)
+                  TextView bubble = new TextView(this);
+                  bubble.setText("◉");
+                  bubble.setTextColor(Color.parseColor("#FF3366"));
+                  bubble.setTextSize(22);
+                  bubble.setGravity(Gravity.CENTER);
+                  bubble.setWidth(120);
+                  bubble.setHeight(120);
+                  bubble.setBackgroundResource(R.drawable.bg_float_bubble);
 
                   panelParams = new WindowManager.LayoutParams(
                           WindowManager.LayoutParams.WRAP_CONTENT,
@@ -956,9 +965,9 @@ jobs:
                           WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                           PixelFormat.TRANSLUCENT);
                   panelParams.gravity = Gravity.TOP | Gravity.START;
-                  panelParams.x = 24; panelParams.y = 90;
+                  panelParams.x = 30; panelParams.y = 120;
 
-                  panel.setOnTouchListener(new View.OnTouchListener() {
+                  bubble.setOnTouchListener(new View.OnTouchListener() {
                       float dx, dy; long t;
                       @Override public boolean onTouch(View v, MotionEvent e) {
                           switch (e.getAction()) {
@@ -975,7 +984,7 @@ jobs:
                               case MotionEvent.ACTION_UP:
                                   if (System.currentTimeMillis() - t < 200) {
                                       aimOn = !aimOn;
-                                      panel.setText(aimOn ? "▣ AIM\n● LIVE" : "▣ AIM\n■ PAUSED");
+                                      bubble.setText(aimOn ? "◉" : "◯");
                                       if (espView != null) espView.setPaused(!aimOn);
                                   }
                                   return true;
@@ -983,7 +992,7 @@ jobs:
                           return false;
                       }
                   });
-                  wm.addView(panel, panelParams);
+                  wm.addView(bubble, panelParams);
               }
 
               @Override public void onDestroy() {
@@ -1005,6 +1014,7 @@ jobs:
                   private final Paint hudPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                   private final Paint scanPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                   private final Paint radarPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                   private List<HeadDetector.Head> raw = Collections.emptyList();
                   private final List<HeadDetector.Head> smooth = new ArrayList<>();
                   private boolean paused = false;
@@ -1017,19 +1027,19 @@ jobs:
                       setLayerType(LAYER_TYPE_HARDWARE, null);
                       setBackgroundColor(Color.TRANSPARENT);
 
-                      fovPaint.setColor(Color.parseColor("#00FF88"));
+                      fovPaint.setColor(Color.parseColor("#FF1A3C"));
                       fovPaint.setStyle(Paint.Style.STROKE);
                       fovPaint.setStrokeWidth(3f);
-                      fovPaint.setAlpha(180);
+                      fovPaint.setAlpha(190);
 
                       laserPaint.setColor(Color.parseColor("#00E5FF"));
                       laserPaint.setStyle(Paint.Style.STROKE);
                       laserPaint.setStrokeWidth(2.5f);
                       laserPaint.setAlpha(220);
 
-                      boxPaint.setColor(Color.parseColor("#FF3366"));
+                      boxPaint.setColor(Color.parseColor("#FF1A3C"));
                       boxPaint.setStyle(Paint.Style.STROKE);
-                      boxPaint.setStrokeWidth(3.5f);
+                      boxPaint.setStrokeWidth(4f);
 
                       headPaint.setColor(Color.parseColor("#00FF88"));
                       headPaint.setStyle(Paint.Style.STROKE);
@@ -1040,18 +1050,23 @@ jobs:
                       textPaint.setFakeBoldText(true);
                       textPaint.setTypeface(android.graphics.Typeface.MONOSPACE);
 
-                      hudPaint.setColor(Color.parseColor("#00FF88"));
-                      hudPaint.setTextSize(22f);
+                      hudPaint.setColor(Color.parseColor("#FF3366"));
+                      hudPaint.setTextSize(20f);
                       hudPaint.setFakeBoldText(true);
                       hudPaint.setTypeface(android.graphics.Typeface.MONOSPACE);
 
-                      scanPaint.setColor(Color.parseColor("#3300FF88"));
+                      scanPaint.setColor(Color.parseColor("#33FF1A3C"));
                       scanPaint.setStyle(Paint.Style.STROKE);
                       scanPaint.setStrokeWidth(2f);
 
-                      radarPaint.setColor(Color.parseColor("#00E5FF"));
+                      radarPaint.setColor(Color.parseColor("#FF3366"));
                       radarPaint.setStyle(Paint.Style.STROKE);
                       radarPaint.setStrokeWidth(2f);
+
+                      borderPaint.setColor(Color.parseColor("#FF1A3C"));
+                      borderPaint.setStyle(Paint.Style.STROKE);
+                      borderPaint.setStrokeWidth(4f);
+                      borderPaint.setAlpha(200);
                   }
 
                   void setHeads(List<HeadDetector.Head> h) { raw = h; invalidate(); }
@@ -1061,12 +1076,15 @@ jobs:
                       super.onDraw(canvas);
                       float cx = getWidth() / 2f, cy = getHeight() / 2f;
 
+                      // Red neon screen border
+                      canvas.drawRect(4, 4, getWidth() - 4, getHeight() - 4, borderPaint);
+
                       frames++;
                       long now = System.currentTimeMillis();
                       if (now - fpsTime >= 1000) { fps = frames; frames = 0; fpsTime = now; }
 
                       if (!paused && Config.showFov) {
-                          canvas.drawCircle(cx, cy, Config.fov * 2.2f, fovPaint);
+                          canvas.drawCircle(cx, cy, Config.fov * 2.1f, fovPaint);
                           canvas.drawLine(cx - 22, cy, cx + 22, cy, fovPaint);
                           canvas.drawLine(cx, cy - 22, cx, cy + 22, fovPaint);
                       }
@@ -1087,7 +1105,7 @@ jobs:
                           } else {
                               for (int i = 0; i < raw.size(); i++) {
                                   HeadDetector.Head s = smooth.get(i), r = raw.get(i);
-                                  float a = 0.45f;
+                                  float a = 0.5f;
                                   s.x += (r.x - s.x) * a;
                                   s.y += (r.y - s.y) * a;
                                   s.size += (r.size - s.size) * a;
@@ -1097,11 +1115,11 @@ jobs:
                           for (HeadDetector.Head h : smooth) {
                               float dx = h.x - cx, dy = h.y - cy;
                               float dist = (float)Math.sqrt(dx*dx + dy*dy);
-                              if (dist > Config.fov * 3.2f) continue;
+                              if (dist > Config.fov * 3.4f) continue;
 
                               canvas.drawLine(cx, getHeight() - 40, h.x, h.y, laserPaint);
 
-                              float s = Math.max(24, Math.min(72, h.size * 0.55f + 18));
+                              float s = Math.max(26, Math.min(74, h.size * 0.55f + 20));
                               canvas.drawRect(h.x - s, h.y - s, h.x + s, h.y + s, boxPaint);
 
                               float t = 12;
@@ -1123,11 +1141,10 @@ jobs:
                           }
                       }
 
-                      // Target lock bracket
                       if (targetX > 0) {
-                          float s = 38;
+                          float s = 42;
                           Paint lock = new Paint(Paint.ANTI_ALIAS_FLAG);
-                          lock.setColor(Color.parseColor("#FF3366"));
+                          lock.setColor(Color.parseColor("#00FF88"));
                           lock.setStyle(Paint.Style.STROKE);
                           lock.setStrokeWidth(4f);
                           canvas.drawLine(targetX - s, targetY - s, targetX - s + 18, targetY - s, lock);
@@ -1140,12 +1157,10 @@ jobs:
                           canvas.drawLine(targetX + s, targetY + s, targetX + s, targetY + s - 18, lock);
                       }
 
-                      // HUD top-left
-                      canvas.drawText("FF AIM v6 // " + fps + " FPS", 24, 40, hudPaint);
-                      canvas.drawText("TARGETS: " + enemyCount + "  MODE: " + (Config.snapMode ? "SNAP" : "SMOOTH"), 24, 70, hudPaint);
-                      canvas.drawText("RANGE: " + Config.fov + "  SENS: " + Config.sens, 24, 100, hudPaint);
+                      canvas.drawText("SHADOW JOKER v7 // " + fps + " FPS", 26, 44, hudPaint);
+                      canvas.drawText("TARGETS: " + enemyCount + "  MODE: " + (Config.snapMode ? "SNAP" : "SMOOTH"), 26, 74, hudPaint);
+                      canvas.drawText("RANGE: " + Config.fov + "  SENS: " + Config.sens, 26, 104, hudPaint);
 
-                      // Mini radar bottom-right
                       float rcx = getWidth() - 130, rcy = getHeight() - 130, rr = 90;
                       canvas.drawCircle(rcx, rcy, rr, radarPaint);
                       canvas.drawLine(rcx - rr, rcy, rcx + rr, rcy, radarPaint);
@@ -1179,46 +1194,40 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/FF-Aim-Ultra-v6-FULL-POWER.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/SHADOW-JOKER-AIM-v7.apk
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ff-aim-ultra-v6
-          path: release/FF-Aim-Ultra-v6-FULL-POWER.apk
+          name: shadow-joker-aim-v7
+          path: release/SHADOW-JOKER-AIM-v7.apk
 
       - name: Create GitHub Release
         if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v6.0.${{ github.run_number }}
-          name: "FF Aim Ultra v6.0.${{ github.run_number }} — FULL POWER"
+          tag_name: v7.0.${{ github.run_number }}
+          name: "SHADOW JOKER AIM v7.0.${{ github.run_number }}"
           body: |
-            # ◢ FF AIM ULTRA v6 — FULL POWER ◣
-
-            **Aggressive ESP + Snap Aim build**
+            # ◢ SHADOW JOKER AIM v7 ◣
+            **Create By SHADOW JOKER**
 
             ### Features
-            - Hacker dashboard: live terminal, monospace neon UI
-            - Multi-pass head detector (skin + bright + dark + contrast)
-            - Fast scan (60ms) + 60fps render + position lerp
-            - Snap Aim (fast camera rotate toward head) or Smooth mode
-            - Auto fire on lock (tap at fire button when target near crosshair)
-            - Laser snaplines, head boxes, corner ticks, HS label, distance
-            - Target lock bracket on nearest head
-            - Mini radar (bottom-right) with enemy dots
-            - FOV ring + animated scanline + HUD (FPS, target count, range, sens)
-            - Draggable pill — tap to pause/resume
-            - App icon + neon theme
+            - Floating circular bubble (background persistent)
+            - Multi-pass head detector (skin + bright + warm + dark)
+            - Enemy location markers + laser snaplines + lock bracket
+            - Auto headshot drag via Accessibility
+            - Snap aim / Smooth aim
+            - Auto fire on lock
+            - FOV ring + scanline + HUD + mini radar
+            - Red neon UI border
+            - Custom app icon
 
             ### Install
-            1. Download `FF-Aim-Ultra-v6-FULL-POWER.apk`
-            2. Enable unknown sources → install
-            3. Open app → ENABLE AIM ENGINE (accessibility ON)
-            4. GRANT SCREEN ACCESS
-            5. DEPLOY FULL POWER → launch Free Fire
-
-            > Screen-based detection. High ban risk. Use burner account.
-          files: release/FF-Aim-Ultra-v6-FULL-POWER.apk
+            1. Download `SHADOW-JOKER-AIM-v7.apk`
+            2. Enable accessibility → FF Aim Ultra / SHADOW JOKER AIM → ON
+            3. Grant screen capture
+            4. DEPLOY SHADOW ENGINE
+          files: release/SHADOW-JOKER-AIM-v7.apk
           draft: false
           prerelease: false
