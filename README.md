@@ -1,7 +1,7 @@
 <div align="center">
 
 # ◢ FF AIM ULTRA ◣
-### `v6.0 // FULL POWER — ESP + SNAP AIM ENGINE`
+### `v7.0 // FULL POWER — ESP + SNAP AIM ENGINE`
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-00FF88?style=for-the-badge&logo=android&logoColor=black)
 ![Build](https://img.shields.io/badge/Build-GitHub%20Actions-00E5FF?style=for-the-badge&logo=github&logoColor=black)
