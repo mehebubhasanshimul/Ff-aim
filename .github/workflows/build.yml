@@ -1,4 +1,4 @@
-name: Build FF Aim Panel
+name: Build Mobile APK
 
 on:
   push:
@@ -6,56 +6,29 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: windows-latest
+  build-android:
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup MSVC
-        uses: ilammy/msvc-dev-cmd@v1
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
 
-      - name: Configure CMake
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Build
-        run: cmake --build build --config Release
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./android/gradlew
 
-      - name: Assemble release folder
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item build\Release\ff_aim.exe dist\
-          Copy-Item README.md dist\README.md
-          Copy-Item SETUP_GUIDE.md dist\SETUP_GUIDE.md
-          @"
-# FF Aim config — edit then press F3 in-game
-# Leave offsets at 0 to use auto-scanner.
-aimFov=120
-aimSmooth=4
-aimMaxStep=40
-aimKey=2
-headshotOnly=1
-humanize=1
-triggerEnabled=0
-triggerFov=12
-drawFov=1
-drawSnapline=0
-drawPanel=1
-boneHead=0x1A8
-boneNeck=0x1AC
-offsetEntityList=0x0
-offsetEntityCount=0x0
-offsetViewMatrix=0x0
-offsetLocalPlayer=0x0
-"@ | Set-Content -Path dist\ff_aim.ini -Encoding ASCII
+      - name: Build APK
+        run: cd android && ./gradlew assembleDebug
 
-      - name: Zip
-        shell: pwsh
-        run: Compress-Archive -Path dist\* -DestinationPath ff-aim-panel.zip
-
-      - name: Upload artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ff-aim-panel
-          path: ff-aim-panel.zip
+          name: ff-aim-mobile-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
