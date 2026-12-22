@@ -24,12 +24,15 @@ jobs:
           echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
           echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
 
-      - name: Generate Android project
+      - name: Generate Android project v3
         run: |
           rm -rf android
           mkdir -p android/app/src/main/java/com/dotbhai/ffaim
           mkdir -p android/app/src/main/res/layout
           mkdir -p android/app/src/main/res/values
+          mkdir -p android/app/src/main/res/drawable
+          mkdir -p android/app/src/main/res/xml
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
 
           cat > android/settings.gradle << 'EOF'
           pluginManagement {
@@ -76,10 +79,10 @@ jobs:
               compileSdk 34
               defaultConfig {
                   applicationId "com.dotbhai.ffaim"
-                  minSdk 24
+                  minSdk 26
                   targetSdk 34
-                  versionCode 1
-                  versionName "1.0"
+                  versionCode 3
+                  versionName "3.0"
               }
               buildTypes {
                   release { minifyEnabled false }
@@ -100,101 +103,279 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+
               <application
                   android:allowBackup="true"
-                  android:label="FF Aim Panel"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:label="FF Aim Ultra"
                   android:supportsRtl="true"
-                  android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
+                  android:theme="@style/AppTheme">
+
                   <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
-                  <service android:name=".OverlayService" android:exported="false" />
+
+                  <service
+                      android:name=".OverlayService"
+                      android:exported="false"
+                      android:foregroundServiceType="mediaProjection|specialUse">
+                      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="overlay"/>
+                  </service>
               </application>
           </manifest>
           EOF
 
+          cat > android/app/src/main/res/values/colors.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="bg_dark">#050A08</color>
+              <color name="neon_green">#00FF88</color>
+              <color name="neon_cyan">#00E5FF</color>
+              <color name="neon_red">#FF3366</color>
+          </resources>
+          EOF
+
+          cat > android/app/src/main/res/values/strings.xml << 'EOF'
+          <resources>
+              <string name="app_name">FF Aim Ultra</string>
+          </resources>
+          EOF
+
           cat > android/app/src/main/res/values/styles.xml << 'EOF'
           <resources>
-              <style name="Theme.AppCompat.DayNight.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
-                  <item name="android:windowBackground">#121212</item>
+              <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+                  <item name="android:windowBackground">@color/bg_dark</item>
+                  <item name="android:statusBarColor">@color/bg_dark</item>
+                  <item name="android:navigationBarColor">@color/bg_dark</item>
               </style>
           </resources>
           EOF
 
+          cat > android/app/src/main/res/drawable/bg_panel.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <gradient
+                  android:angle="135"
+                  android:startColor="#0D1F1A"
+                  android:centerColor="#07120E"
+                  android:endColor="#030806" />
+              <corners android:radius="20dp" />
+              <stroke android:width="1.5dp" android:color="#00FF88" />
+          </shape>
+          EOF
+
+          cat > android/app/src/main/res/drawable/bg_panel_float.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#CC05120D" />
+              <corners android:radius="16dp" />
+              <stroke android:width="1.5dp" android:color="#00FF88" />
+          </shape>
+          EOF
+
+          cat > android/app/src/main/res/drawable/bg_button.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <gradient
+                  android:angle="0"
+                  android:startColor="#00FF88"
+                  android:endColor="#00E5FF" />
+              <corners android:radius="14dp" />
+          </shape>
+          EOF
+
+          cat > android/app/src/main/res/drawable/ic_launcher_foreground.xml << 'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:fillColor="#050A08" android:pathData="M0,0h108v108h-108z"/>
+              <path android:strokeColor="#00FF88" android:strokeWidth="3"
+                  android:pathData="M54,20 A34,34 0 1,1 53.99,20 Z"/>
+              <path android:strokeColor="#00E5FF" android:strokeWidth="3"
+                  android:pathData="M54,32 A22,22 0 1,1 53.99,32 Z"/>
+              <path android:strokeColor="#00FF88" android:strokeWidth="3"
+                  android:pathData="M54,14 L54,42 M54,66 L54,94 M14,54 L42,54 M66,54 L94,54"/>
+              <path android:fillColor="#FF3366" android:pathData="M54,49 A5,5 0 1,1 53.99,49 Z"/>
+          </vector>
+          EOF
+
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/bg_dark"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+
           cat > android/app/src/main/res/layout/activity_main.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+          <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:orientation="vertical"
-              android:padding="24dp"
-              android:background="#121212">
-              <TextView
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="FF Aim Panel"
-                  android:textColor="#00FF00"
-                  android:textSize="24sp"
-                  android:textStyle="bold" />
-              <Switch
-                  android:id="@+id/switchOverlay"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="20dp"
-                  android:text="Enable Floating Panel"
-                  android:textColor="#FFFFFF" />
-              <Switch
-                  android:id="@+id/switchHeadshot"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="16dp"
-                  android:text="Headshot Only"
-                  android:textColor="#FFFFFF"
-                  android:checked="true" />
-              <TextView
-                  android:id="@+id/tvFov"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="20dp"
-                  android:text="FOV Radius (120)"
-                  android:textColor="#FFFFFF" />
-              <SeekBar
-                  android:id="@+id/seekFov"
+              android:background="#050A08"
+              android:fillViewport="true">
+              <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:max="300"
-                  android:progress="120" />
-              <TextView
-                  android:id="@+id/tvSmooth"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="20dp"
-                  android:text="Aim Smooth (4)"
-                  android:textColor="#FFFFFF" />
-              <SeekBar
-                  android:id="@+id/seekSmooth"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:max="10"
-                  android:progress="4" />
-              <Button
-                  android:id="@+id/btnSave"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="30dp"
-                  android:text="Apply and Start Panel"
-                  android:backgroundTint="#00AA00"
-                  android:textColor="#FFFFFF" />
-          </LinearLayout>
+                  android:orientation="vertical"
+                  android:padding="22dp">
+                  <TextView
+                      android:id="@+id/tvTitle"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:gravity="center"
+                      android:text="FF AIM ULTRA v3"
+                      android:textColor="#00FF88"
+                      android:textSize="30sp"
+                      android:textStyle="bold"
+                      android:letterSpacing="0.12"
+                      android:shadowColor="#00FF88"
+                      android:shadowRadius="20" />
+                  <TextView
+                      android:id="@+id/tvStatus"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:gravity="center"
+                      android:layout_marginTop="6dp"
+                      android:text="● HEAD DETECTOR STANDBY"
+                      android:textColor="#00E5FF"
+                      android:textSize="13sp"
+                      android:letterSpacing="0.15" />
+                  <View
+                      android:layout_width="match_parent"
+                      android:layout_height="1dp"
+                      android:layout_marginTop="16dp"
+                      android:layout_marginBottom="16dp"
+                      android:background="#1A3D33" />
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:orientation="vertical"
+                      android:background="@drawable/bg_panel"
+                      android:padding="18dp">
+                      <Switch
+                          android:id="@+id/switchOverlay"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:text="Floating Head Marker Overlay"
+                          android:textColor="#E8FFF5"
+                          android:textSize="16sp" />
+                      <Switch
+                          android:id="@+id/switchHeadshot"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="10dp"
+                          android:text="Auto Headshot Lock"
+                          android:textColor="#E8FFF5"
+                          android:textSize="16sp"
+                          android:checked="true" />
+                      <TextView
+                          android:id="@+id/tvFov"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="16dp"
+                          android:text="Detection Range : 120"
+                          android:textColor="#00E5FF"
+                          android:textSize="14sp" />
+                      <SeekBar
+                          android:id="@+id/seekFov"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:max="300"
+                          android:progress="120"
+                          android:progressTint="#00FF88"
+                          android:thumbTint="#00FF88" />
+                      <TextView
+                          android:id="@+id/tvSmooth"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="12dp"
+                          android:text="Marker Smooth : 4"
+                          android:textColor="#00E5FF"
+                          android:textSize="14sp" />
+                      <SeekBar
+                          android:id="@+id/seekSmooth"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:max="10"
+                          android:progress="4"
+                          android:progressTint="#00FF88"
+                          android:thumbTint="#00FF88" />
+                      <TextView
+                          android:id="@+id/tvSens"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="12dp"
+                          android:text="Detector Sensitivity : 30"
+                          android:textColor="#00E5FF"
+                          android:textSize="14sp" />
+                      <SeekBar
+                          android:id="@+id/seekSens"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:max="80"
+                          android:progress="30"
+                          android:progressTint="#00FF88"
+                          android:thumbTint="#00FF88" />
+                  </LinearLayout>
+                  <Button
+                      android:id="@+id/btnCapture"
+                      android:layout_width="match_parent"
+                      android:layout_height="52dp"
+                      android:layout_marginTop="18dp"
+                      android:text="GRANT SCREEN CAPTURE"
+                      android:textColor="#050A08"
+                      android:textStyle="bold"
+                      android:background="@drawable/bg_button" />
+                  <Button
+                      android:id="@+id/btnSave"
+                      android:layout_width="match_parent"
+                      android:layout_height="52dp"
+                      android:layout_marginTop="12dp"
+                      android:text="START HEAD MARKER PANEL"
+                      android:textColor="#050A08"
+                      android:textStyle="bold"
+                      android:background="@drawable/bg_button" />
+                  <TextView
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="16dp"
+                      android:gravity="center"
+                      android:text="No permanent marks. Markers appear only on detected enemy heads."
+                      android:textColor="#6B8F84"
+                      android:textSize="11sp" />
+              </LinearLayout>
+          </ScrollView>
+          EOF
+
+          cat > android/app/src/main/java/com/dotbhai/ffaim/Config.java << 'EOF'
+          package com.dotbhai.ffaim;
+
+          public class Config {
+              public static int fov = 120;
+              public static int smooth = 4;
+              public static int sens = 30;
+              public static boolean headshot = true;
+          }
           EOF
 
           cat > android/app/src/main/java/com/dotbhai/ffaim/MainActivity.java << 'EOF'
           package com.dotbhai.ffaim;
 
+          import android.animation.ValueAnimator;
+          import android.app.Activity;
+          import android.content.Context;
           import android.content.Intent;
+          import android.media.projection.MediaProjectionManager;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
@@ -207,55 +388,183 @@ jobs:
           import androidx.appcompat.app.AppCompatActivity;
 
           public class MainActivity extends AppCompatActivity {
+
+              private static final int REQ_OVERLAY = 100;
+              private static final int REQ_PROJ = 200;
+              private ValueAnimator pulse;
+
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   setContentView(R.layout.activity_main);
 
+                  TextView tvTitle = findViewById(R.id.tvTitle);
+                  TextView tvStatus = findViewById(R.id.tvStatus);
                   Switch swOverlay = findViewById(R.id.switchOverlay);
                   Switch swHeadshot = findViewById(R.id.switchHeadshot);
                   SeekBar seekFov = findViewById(R.id.seekFov);
                   SeekBar seekSmooth = findViewById(R.id.seekSmooth);
+                  SeekBar seekSens = findViewById(R.id.seekSens);
                   TextView tvFov = findViewById(R.id.tvFov);
                   TextView tvSmooth = findViewById(R.id.tvSmooth);
+                  TextView tvSens = findViewById(R.id.tvSens);
+                  Button btnCapture = findViewById(R.id.btnCapture);
                   Button btnSave = findViewById(R.id.btnSave);
 
-                  seekFov.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                      public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
-                          tvFov.setText("FOV Radius (" + p + ")");
-                      }
-                      public void onStartTrackingTouch(SeekBar sb) {}
-                      public void onStopTrackingTouch(SeekBar sb) {}
+                  pulse = ValueAnimator.ofFloat(0.55f, 1f);
+                  pulse.setDuration(1000);
+                  pulse.setRepeatMode(ValueAnimator.REVERSE);
+                  pulse.setRepeatCount(ValueAnimator.INFINITE);
+                  pulse.addUpdateListener(a -> {
+                      float v = (float) a.getAnimatedValue();
+                      tvTitle.setAlpha(v);
+                      tvStatus.setAlpha(1.2f - v);
                   });
+                  pulse.start();
 
-                  seekSmooth.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                      public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
-                          tvSmooth.setText("Aim Smooth (" + (p == 0 ? 1 : p) + ")");
-                      }
-                      public void onStartTrackingTouch(SeekBar sb) {}
-                      public void onStopTrackingTouch(SeekBar sb) {}
+                  seekFov.setOnSeekBarChangeListener(simple((sb, p) -> tvFov.setText("Detection Range : " + p)));
+                  seekSmooth.setOnSeekBarChangeListener(simple((sb, p) -> tvSmooth.setText("Marker Smooth : " + Math.max(1, p))));
+                  seekSens.setOnSeekBarChangeListener(simple((sb, p) -> tvSens.setText("Detector Sensitivity : " + p)));
+
+                  btnCapture.setOnClickListener(v -> {
+                      MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+                      startActivityForResult(mpm.createScreenCaptureIntent(), REQ_PROJ);
                   });
 
                   btnSave.setOnClickListener(v -> {
-                      if (swOverlay.isChecked()) {
-                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
-                              Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                      Uri.parse("package:" + getPackageName()));
-                              startActivity(intent);
-                              Toast.makeText(this, "Grant overlay permission and come back", Toast.LENGTH_LONG).show();
-                          } else {
-                              Intent svc = new Intent(this, OverlayService.class);
-                              svc.putExtra("fov", seekFov.getProgress());
-                              svc.putExtra("smooth", Math.max(1, seekSmooth.getProgress()));
-                              svc.putExtra("headshot", swHeadshot.isChecked());
-                              startService(svc);
-                              finish();
-                          }
-                      } else {
+                      Config.fov = seekFov.getProgress();
+                      Config.smooth = Math.max(1, seekSmooth.getProgress());
+                      Config.sens = Math.max(5, seekSens.getProgress());
+                      Config.headshot = swHeadshot.isChecked();
+
+                      if (!swOverlay.isChecked()) {
                           stopService(new Intent(this, OverlayService.class));
-                          Toast.makeText(this, "Panel stopped", Toast.LENGTH_SHORT).show();
+                          Toast.makeText(this, "Panel Stopped", Toast.LENGTH_SHORT).show();
+                          return;
                       }
+
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+                          startActivityForResult(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                  Uri.parse("package:" + getPackageName())), REQ_OVERLAY);
+                          Toast.makeText(this, "Overlay permission দাও, তারপর আবার চাপো", Toast.LENGTH_LONG).show();
+                          return;
+                      }
+
+                      if (OverlayService.resultCode == 0) {
+                          Toast.makeText(this, "আগে GRANT SCREEN CAPTURE চাপো", Toast.LENGTH_LONG).show();
+                          return;
+                      }
+
+                      Intent svc = new Intent(this, OverlayService.class);
+                      svc.putExtra("code", OverlayService.resultCode);
+                      svc.putExtra("data", OverlayService.resultData);
+                      startForegroundService(svc);
+                      Toast.makeText(this, "Head Marker Active", Toast.LENGTH_SHORT).show();
+                      finish();
                   });
+              }
+
+              interface IntCB { void on(SeekBar sb, int p); }
+
+              private SeekBar.OnSeekBarChangeListener simple(IntCB cb) {
+                  return new SeekBar.OnSeekBarChangeListener() {
+                      public void onProgressChanged(SeekBar sb, int p, boolean u) { cb.on(sb, p); }
+                      public void onStartTrackingTouch(SeekBar sb) {}
+                      public void onStopTrackingTouch(SeekBar sb) {}
+                  };
+              }
+
+              @Override
+              protected void onActivityResult(int req, int res, Intent data) {
+                  super.onActivityResult(req, res, data);
+                  if (req == REQ_PROJ && res == Activity.RESULT_OK) {
+                      OverlayService.resultCode = res;
+                      OverlayService.resultData = data;
+                      Toast.makeText(this, "Screen capture granted", Toast.LENGTH_SHORT).show();
+                  }
+              }
+
+              @Override
+              protected void onDestroy() {
+                  if (pulse != null) pulse.cancel();
+                  super.onDestroy();
+              }
+          }
+          EOF
+
+          cat > android/app/src/main/java/com/dotbhai/ffaim/HeadDetector.java << 'EOF'
+          package com.dotbhai.ffaim;
+
+          import android.graphics.Bitmap;
+          import java.util.ArrayList;
+          import java.util.List;
+
+          // Lightweight skin-tone cluster detector for enemy head positions.
+          public class HeadDetector {
+
+              public static class Head {
+                  public float x, y;
+                  public float size;
+                  public Head(float x, float y, float size) { this.x = x; this.y = y; this.size = size; }
+              }
+
+              public static List<Head> detect(Bitmap bmp, int sensitivity) {
+                  List<Head> heads = new ArrayList<>();
+                  if (bmp == null) return heads;
+
+                  int w = bmp.getWidth();
+                  int h = bmp.getHeight();
+                  int step = 8;
+                  int minCluster = Math.max(3, 12 - sensitivity / 8);
+
+                  boolean[][] mask = new boolean[w / step + 1][h / step + 1];
+
+                  for (int y = 0; y < h; y += step) {
+                      for (int x = 0; x < w; x += step) {
+                          int c = bmp.getPixel(x, y);
+                          int r = (c >> 16) & 0xFF;
+                          int g = (c >> 8) & 0xFF;
+                          int b = c & 0xFF;
+                          // Skin-tone heuristic
+                          if (r > 95 && g > 40 && b > 20 &&
+                              r > g && r > b &&
+                              (r - Math.min(g, b)) > 15 &&
+                              Math.abs(r - g) > 15 &&
+                              r < 250 && g < 220) {
+                              mask[x / step][y / step] = true;
+                          }
+                      }
+                  }
+
+                  // Simple clustering
+                  boolean[][] visited = new boolean[mask.length][mask[0].length];
+                  for (int i = 0; i < mask.length; i++) {
+                      for (int j = 0; j < mask[0].length; j++) {
+                          if (!mask[i][j] || visited[i][j]) continue;
+                          float sumX = 0, sumY = 0; int count = 0;
+                          java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
+                          q.add(new int[]{i, j});
+                          visited[i][j] = true;
+                          while (!q.isEmpty()) {
+                              int[] p = q.poll();
+                              sumX += p[0]; sumY += p[1]; count++;
+                              for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
+                                  int ni = p[0] + dx, nj = p[1] + dy;
+                                  if (ni < 0 || nj < 0 || ni >= mask.length || nj >= mask[0].length) continue;
+                                  if (mask[ni][nj] && !visited[ni][nj]) {
+                                      visited[ni][nj] = true;
+                                      q.add(new int[]{ni, nj});
+                                  }
+                              }
+                          }
+                          if (count >= minCluster) {
+                              float cx = (sumX / count) * step;
+                              float cy = (sumY / count) * step;
+                              heads.add(new Head(cx, cy, count * 0.8f));
+                          }
+                      }
+                  }
+                  return heads;
               }
           }
           EOF
@@ -263,104 +572,264 @@ jobs:
           cat > android/app/src/main/java/com/dotbhai/ffaim/OverlayService.java << 'EOF'
           package com.dotbhai.ffaim;
 
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
           import android.app.Service;
           import android.content.Intent;
+          import android.graphics.Bitmap;
           import android.graphics.Canvas;
           import android.graphics.Color;
           import android.graphics.Paint;
           import android.graphics.PixelFormat;
+          import android.graphics.Rect;
+          import android.hardware.display.DisplayManager;
+          import android.hardware.display.VirtualDisplay;
+          import android.media.Image;
+          import android.media.ImageReader;
+          import android.media.projection.MediaProjection;
+          import android.media.projection.MediaProjectionManager;
+          import android.os.Build;
+          import android.os.Handler;
           import android.os.IBinder;
+          import android.os.Looper;
+          import android.util.DisplayMetrics;
           import android.view.Gravity;
           import android.view.MotionEvent;
           import android.view.View;
           import android.view.WindowManager;
           import android.widget.FrameLayout;
           import android.widget.TextView;
+          import java.util.List;
 
           public class OverlayService extends Service {
+
+              public static int resultCode = 0;
+              public static Intent resultData = null;
+
               private WindowManager wm;
-              private View overlayView;
-              private int fov = 120;
-              private int smooth = 4;
-              private boolean headshot = true;
+              private FrameLayout overlayRoot;
+              private MarkerView markerView;
+              private WindowManager.LayoutParams panelParams;
+              private MediaProjection projection;
+              private VirtualDisplay vDisplay;
+              private ImageReader imageReader;
+              private Handler handler = new Handler(Looper.getMainLooper());
+              private boolean aimOn = true;
+              private int screenW, screenH, screenDpi;
+              private List<HeadDetector.Head> lastHeads = java.util.Collections.emptyList();
+              private long lastScan = 0;
 
               @Override
               public void onCreate() {
                   super.onCreate();
                   wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+                  DisplayMetrics dm = getResources().getDisplayMetrics();
+                  screenW = dm.widthPixels;
+                  screenH = dm.heightPixels;
+                  screenDpi = dm.densityDpi;
+                  createChannel();
+                  startForeground(1, notif());
+                  startProjection();
+                  showOverlay();
               }
 
-              @Override
-              public int onStartCommand(Intent intent, int flags, int startId) {
-                  if (intent != null) {
-                      fov = intent.getIntExtra("fov", 120);
-                      smooth = intent.getIntExtra("smooth", 4);
-                      headshot = intent.getBooleanExtra("headshot", true);
+              private void createChannel() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationChannel ch = new NotificationChannel("ff_aim",
+                              "FF Aim Ultra", NotificationManager.IMPORTANCE_LOW);
+                      NotificationManager nm = getSystemService(NotificationManager.class);
+                      nm.createNotificationChannel(ch);
                   }
-                  if (overlayView == null) showOverlay();
-                  return START_STICKY;
+              }
+
+              private Notification notif() {
+                  Notification.Builder b = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                          ? new Notification.Builder(this, "ff_aim")
+                          : new Notification.Builder(this);
+                  return b.setContentTitle("FF Aim Ultra Active")
+                          .setContentText("Head marker engine running")
+                          .setSmallIcon(android.R.drawable.ic_menu_compass).build();
+              }
+
+              private void startProjection() {
+                  if (resultCode == 0 || resultData == null) return;
+                  MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+                  projection = mpm.getMediaProjection(resultCode, resultData);
+                  if (projection == null) return;
+
+                  imageReader = ImageReader.newInstance(screenW, screenH, PixelFormat.RGBA_8888, 2);
+                  vDisplay = projection.createVirtualDisplay("FFAim",
+                          screenW, screenH, screenDpi,
+                          DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                          imageReader.getSurface(), null, handler);
+
+                  imageReader.setOnImageAvailableListener(reader -> {
+                      Image img = reader.acquireLatestImage();
+                      if (img == null) return;
+                      long now = System.currentTimeMillis();
+                      if (now - lastScan > 120) {
+                          lastScan = now;
+                          Bitmap bmp = toBitmap(img);
+                          if (bmp != null) {
+                              lastHeads = HeadDetector.detect(bmp, Config.sens);
+                              bmp.recycle();
+                              if (markerView != null) markerView.setHeads(lastHeads);
+                          }
+                      }
+                      img.close();
+                  }, handler);
+              }
+
+              private Bitmap toBitmap(Image img) {
+                  try {
+                      Image.Plane plane = img.getPlanes()[0];
+                      int w = img.getWidth(), h = img.getHeight();
+                      Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                      java.nio.ByteBuffer buf = plane.getBuffer();
+                      bmp.copyPixelsFromBuffer(buf);
+                      return bmp;
+                  } catch (Exception e) { return null; }
               }
 
               private void showOverlay() {
-                  FrameLayout root = new FrameLayout(this);
-                  View circle = new View(this) {
-                      @Override
-                      protected void onDraw(Canvas canvas) {
-                          super.onDraw(canvas);
-                          Paint p = new Paint();
-                          p.setColor(Color.GREEN);
-                          p.setStyle(Paint.Style.STROKE);
-                          p.setStrokeWidth(4f);
-                          canvas.drawCircle(canvas.getWidth() / 2f, canvas.getHeight() / 2f, fov, p);
-                          canvas.drawLine(canvas.getWidth()/2f - 30, canvas.getHeight()/2f,
-                                          canvas.getWidth()/2f + 30, canvas.getHeight()/2f, p);
-                          canvas.drawLine(canvas.getWidth()/2f, canvas.getHeight()/2f - 30,
-                                          canvas.getWidth()/2f, canvas.getHeight()/2f + 30, p);
-                      }
-                  };
+                  overlayRoot = new FrameLayout(this);
 
-                  TextView panel = new TextView(this);
-                  panel.setText("FF Aim | FOV:" + fov + " SM:" + smooth + " HS:" + (headshot ? 1 : 0));
-                  panel.setTextColor(Color.GREEN);
-                  panel.setBackgroundColor(Color.argb(120, 0, 0, 0));
-                  panel.setPadding(20, 10, 20, 10);
-
-                  root.addView(circle, new FrameLayout.LayoutParams(
+                  markerView = new MarkerView(this);
+                  overlayRoot.addView(markerView, new FrameLayout.LayoutParams(
                           FrameLayout.LayoutParams.MATCH_PARENT,
                           FrameLayout.LayoutParams.MATCH_PARENT));
 
-                  FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(
-                          FrameLayout.LayoutParams.WRAP_CONTENT,
-                          FrameLayout.LayoutParams.WRAP_CONTENT);
-                  panelParams.gravity = Gravity.TOP | Gravity.START;
-                  panelParams.setMargins(40, 100, 0, 0);
-                  root.addView(panel, panelParams);
+                  TextView panel = new TextView(this);
+                  panel.setText("⦿ HEAD MARKER\nLIVE");
+                  panel.setTextColor(Color.parseColor("#00FF88"));
+                  panel.setTextSize(12);
+                  panel.setPadding(24, 16, 24, 16);
+                  panel.setBackgroundResource(R.drawable.bg_panel_float);
 
-                  int type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
-                  WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                          WindowManager.LayoutParams.MATCH_PARENT,
-                          WindowManager.LayoutParams.MATCH_PARENT,
-                          type,
+                  panelParams = new WindowManager.LayoutParams(
+                          WindowManager.LayoutParams.WRAP_CONTENT,
+                          WindowManager.LayoutParams.WRAP_CONTENT,
+                          Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                                  ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                                  : WindowManager.LayoutParams.TYPE_PHONE,
                           WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
-                          WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE |
+                          WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                          PixelFormat.TRANSLUCENT);
+                  panelParams.gravity = Gravity.TOP | Gravity.START;
+                  panelParams.x = 30;
+                  panelParams.y = 80;
+
+                  panel.setOnTouchListener(new View.OnTouchListener() {
+                      float dx, dy; long t;
+                      @Override public boolean onTouch(View v, MotionEvent e) {
+                          switch (e.getAction()) {
+                              case MotionEvent.ACTION_DOWN:
+                                  dx = e.getRawX() - panelParams.x;
+                                  dy = e.getRawY() - panelParams.y;
+                                  t = System.currentTimeMillis();
+                                  return true;
+                              case MotionEvent.ACTION_MOVE:
+                                  panelParams.x = (int) (e.getRawX() - dx);
+                                  panelParams.y = (int) (e.getRawY() - dy);
+                                  wm.updateViewLayout(v, panelParams);
+                                  return true;
+                              case MotionEvent.ACTION_UP:
+                                  if (System.currentTimeMillis() - t < 200) {
+                                      aimOn = !aimOn;
+                                      panel.setText(aimOn ? "⦿ HEAD MARKER\nLIVE" : "⦿ HEAD MARKER\nPAUSED");
+                                      markerView.setActive(aimOn);
+                                  }
+                                  return true;
+                          }
+                          return false;
+                      }
+                  });
+                  overlayRoot.addView(panel, panelParams);
+
+                  WindowManager.LayoutParams rootLp = new WindowManager.LayoutParams(
+                          WindowManager.LayoutParams.MATCH_PARENT,
+                          WindowManager.LayoutParams.MATCH_PARENT,
+                          Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                                  ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                                  : WindowManager.LayoutParams.TYPE_PHONE,
+                          WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
+                          WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL |
                           WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                           PixelFormat.TRANSLUCENT);
 
-                  wm.addView(root, lp);
-                  overlayView = root;
+                  wm.addView(overlayRoot, rootLp);
               }
 
               @Override
               public void onDestroy() {
-                  if (overlayView != null) {
-                      wm.removeView(overlayView);
-                      overlayView = null;
-                  }
+                  if (vDisplay != null) vDisplay.release();
+                  if (projection != null) projection.stop();
+                  if (overlayRoot != null && overlayRoot.isAttachedToWindow()) wm.removeView(overlayRoot);
                   super.onDestroy();
               }
 
-              @Override
-              public IBinder onBind(Intent intent) { return null; }
+              @Override public IBinder onBind(Intent intent) { return null; }
+
+              // ONLY draws markers on detected enemy heads — no permanent marks.
+              static class MarkerView extends View {
+                  private final Paint boxPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  private List<HeadDetector.Head> heads = java.util.Collections.emptyList();
+                  private boolean active = true;
+
+                  MarkerView(android.content.Context c) {
+                      super(c);
+                      setBackgroundColor(Color.TRANSPARENT);
+
+                      boxPaint.setColor(Color.parseColor("#FF3366"));
+                      boxPaint.setStyle(Paint.Style.STROKE);
+                      boxPaint.setStrokeWidth(4f);
+                      boxPaint.setShadowLayer(10f, 0, 0, Color.parseColor("#FF3366"));
+
+                      textPaint.setColor(Color.parseColor("#00FF88"));
+                      textPaint.setTextSize(28f);
+                      textPaint.setFakeBoldText(true);
+                  }
+
+                  void setHeads(List<HeadDetector.Head> h) {
+                      this.heads = h;
+                      invalidate();
+                  }
+
+                  void setActive(boolean a) { active = a; invalidate(); }
+
+                  @Override protected void onDraw(Canvas canvas) {
+                      super.onDraw(canvas);
+                      if (!active || heads == null || heads.isEmpty()) return;
+
+                      float cx = getWidth() / 2f;
+                      float cy = getHeight() / 2f;
+
+                      for (HeadDetector.Head h : heads) {
+                          float dx = h.x - cx;
+                          float dy = h.y - cy;
+                          if (Math.sqrt(dx * dx + dy * dy) > Config.fov * 3) continue;
+
+                          // Head box marker
+                          float s = Math.max(22, Math.min(48, h.size * 0.5f + 16));
+                          canvas.drawRect(h.x - s, h.y - s, h.x + s, h.y + s, boxPaint);
+
+                          // Corner ticks
+                          canvas.drawLine(h.x - s, h.y - s, h.x - s + 10, h.y - s, boxPaint);
+                          canvas.drawLine(h.x - s, h.y - s, h.x - s, h.y - s + 10, boxPaint);
+                          canvas.drawLine(h.x + s, h.y - s, h.x + s - 10, h.y - s, boxPaint);
+                          canvas.drawLine(h.x + s, h.y - s, h.x + s, h.y - s + 10, boxPaint);
+                          canvas.drawLine(h.x - s, h.y + s, h.x - s + 10, h.y + s, boxPaint);
+                          canvas.drawLine(h.x - s, h.y + s, h.x - s, h.y + s - 10, boxPaint);
+                          canvas.drawLine(h.x + s, h.y + s, h.x + s - 10, h.y + s, boxPaint);
+                          canvas.drawLine(h.x + s, h.y + s, h.x + s, h.y + s - 10, boxPaint);
+
+                          // HS label
+                          canvas.drawText("HS", h.x + s + 4, h.y - s + 4, textPaint);
+                      }
+                  }
+              }
           }
           EOF
 
