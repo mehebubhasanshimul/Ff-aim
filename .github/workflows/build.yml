@@ -12,22 +12,23 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Fix SDK paths
+      - name: SDK + NDK
         run: |
           echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
           echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
           echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "ndk;25.2.9519653" > /dev/null
+          echo "NDK_HOME=/usr/local/lib/android/sdk/ndk/25.2.9519653" >> $GITHUB_ENV
 
-      - name: Generate Android project v7.2
+      - name: Generate project v10 HYBRID
         run: |
           rm -rf android
           mkdir -p android/app/src/main/java/com/dotbhai/ffaim
@@ -36,30 +37,17 @@ jobs:
           mkdir -p android/app/src/main/res/drawable
           mkdir -p android/app/src/main/res/xml
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
 
           cat > android/settings.gradle << 'EOF'
-          pluginManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-                  gradlePluginPortal()
-              }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
           rootProject.name = "FFAimMobile"
           include ':app'
           EOF
 
           cat > android/build.gradle << 'EOF'
-          plugins {
-              id 'com.android.application' version '8.1.0' apply false
-          }
+          plugins { id 'com.android.application' version '8.1.0' apply false }
           EOF
 
           cat > android/gradle.properties << 'EOF'
@@ -74,9 +62,7 @@ jobs:
           EOF
 
           cat > android/app/build.gradle << 'EOF'
-          plugins {
-              id 'com.android.application'
-          }
+          plugins { id 'com.android.application' }
           android {
               namespace 'com.dotbhai.ffaim'
               compileSdk 34
@@ -84,16 +70,16 @@ jobs:
                   applicationId "com.dotbhai.ffaim"
                   minSdk 26
                   targetSdk 34
-                  versionCode 9
-                  versionName "7.2"
+                  versionCode 12
+                  versionName "10.0"
+                  ndk { abiFilters 'arm64-v8a' }
               }
-              buildTypes {
-                  release { minifyEnabled false }
-              }
+              buildTypes { release { minifyEnabled false } }
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
                   targetCompatibility JavaVersion.VERSION_17
               }
+              packagingOptions { jniLibs { useLegacyPackaging = true } }
           }
           dependencies {
               implementation 'androidx.appcompat:appcompat:1.6.1'
@@ -128,22 +114,17 @@ jobs:
                       </intent-filter>
                   </activity>
 
-                  <service
-                      android:name=".OverlayService"
-                      android:exported="false"
+                  <service android:name=".OverlayService" android:exported="false"
                       android:foregroundServiceType="mediaProjection|specialUse">
                       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="overlay"/>
                   </service>
 
-                  <service
-                      android:name=".AimAccessibilityService"
-                      android:exported="true"
+                  <service android:name=".AimAccessibilityService" android:exported="true"
                       android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
                       <intent-filter>
                           <action android:name="android.accessibilityservice.AccessibilityService" />
                       </intent-filter>
-                      <meta-data
-                          android:name="android.accessibilityservice"
+                      <meta-data android:name="android.accessibilityservice"
                           android:resource="@xml/accessibility_service_config" />
                   </service>
               </application>
@@ -167,17 +148,13 @@ jobs:
           <resources>
               <color name="bg_dark">#030406</color>
               <color name="neon_red">#FF1A3C</color>
-              <color name="neon_red_soft">#FF3366</color>
               <color name="neon_green">#00FF88</color>
               <color name="neon_cyan">#00E5FF</color>
           </resources>
           EOF
 
           cat > android/app/src/main/res/values/strings.xml << 'EOF'
-          <resources>
-              <string name="app_name">SHADOW JOKER AIM</string>
-              <string name="accessibility_service_description">SHADOW JOKER AIM — auto headshot drag engine</string>
-          </resources>
+          <resources><string name="app_name">SHADOW JOKER AIM</string></resources>
           EOF
 
           cat > android/app/src/main/res/values/styles.xml << 'EOF'
@@ -191,60 +168,38 @@ jobs:
           EOF
 
           cat > android/app/src/main/res/drawable/bg_red_panel.xml << 'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <gradient
-                  android:angle="270"
-                  android:startColor="#160507"
-                  android:centerColor="#0A0204"
-                  android:endColor="#020101" />
-              <corners android:radius="8dp" />
-              <stroke android:width="2dp" android:color="#FF1A3C" />
+              <gradient android:angle="270" android:startColor="#160507" android:centerColor="#0A0204" android:endColor="#020101" />
+              <corners android:radius="8dp" /><stroke android:width="2dp" android:color="#FF1A3C" />
           </shape>
           EOF
 
           cat > android/app/src/main/res/drawable/bg_red_button.xml << 'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <gradient
-                  android:angle="0"
-                  android:startColor="#FF1A3C"
-                  android:endColor="#FF3366" />
-              <corners android:radius="6dp" />
-              <stroke android:width="1dp" android:color="#FF8899" />
+              <gradient android:angle="0" android:startColor="#FF1A3C" android:endColor="#FF3366" />
+              <corners android:radius="6dp" /><stroke android:width="1dp" android:color="#FF8899" />
           </shape>
           EOF
 
           cat > android/app/src/main/res/drawable/bg_float_bubble.xml << 'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
-              <gradient
-                  android:angle="45"
-                  android:startColor="#CCFF1A3C"
-                  android:endColor="#CC3D000A" />
+              <gradient android:angle="45" android:startColor="#CCFF1A3C" android:endColor="#CC3D000A" />
               <stroke android:width="2dp" android:color="#FF3366" />
           </shape>
           EOF
 
           cat > android/app/src/main/res/drawable/ic_launcher_foreground.xml << 'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp"
-              android:height="108dp"
-              android:viewportWidth="108"
-              android:viewportHeight="108">
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
               <path android:fillColor="#030406" android:pathData="M0,0h108v108h-108z"/>
-              <path android:strokeColor="#FF1A3C" android:strokeWidth="3.5"
-                  android:pathData="M54,18 A36,36 0 1,1 53.99,18 Z"/>
-              <path android:strokeColor="#FF3366" android:strokeWidth="2.5"
-                  android:pathData="M54,30 A24,24 0 1,1 53.99,30 Z"/>
-              <path android:strokeColor="#00FF88" android:strokeWidth="2.5"
-                  android:pathData="M54,12 L54,40 M54,68 L54,96 M12,54 L40,54 M68,54 L96,54"/>
+              <path android:strokeColor="#FF1A3C" android:strokeWidth="3.5" android:pathData="M54,18 A36,36 0 1,1 53.99,18 Z"/>
+              <path android:strokeColor="#FF3366" android:strokeWidth="2.5" android:pathData="M54,30 A24,24 0 1,1 53.99,30 Z"/>
+              <path android:strokeColor="#00FF88" android:strokeWidth="2.5" android:pathData="M54,12 L54,40 M54,68 L54,96 M12,54 L40,54 M68,54 L96,54"/>
               <path android:fillColor="#00E5FF" android:pathData="M54,49 A5,5 0 1,1 53.99,49 Z"/>
           </vector>
           EOF
 
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << 'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
               <background android:drawable="@color/bg_dark"/>
               <foreground android:drawable="@drawable/ic_launcher_foreground"/>
@@ -254,245 +209,97 @@ jobs:
           cat > android/app/src/main/res/layout/activity_main.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-              android:layout_width="match_parent"
-              android:layout_height="match_parent"
-              android:background="#030406"
-              android:fillViewport="true">
-              <LinearLayout
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:orientation="vertical"
-                  android:padding="18dp">
-
-                  <TextView
-                      android:id="@+id/tvTitle"
-                      android:layout_width="match_parent"
-                      android:layout_height="wrap_content"
-                      android:gravity="center"
-                      android:text="◢ SHADOW JOKER ◣"
-                      android:textColor="#FF1A3C"
-                      android:textSize="26sp"
-                      android:textStyle="bold"
-                      android:fontFamily="monospace"
-                      android:letterSpacing="0.12"
-                      android:shadowColor="#FF1A3C"
-                      android:shadowRadius="20" />
-
-                  <TextView
-                      android:layout_width="match_parent"
-                      android:layout_height="wrap_content"
-                      android:gravity="center"
-                      android:layout_marginTop="4dp"
-                      android:text="[ v7.2 // ACCESSIBILITY FIX ]"
-                      android:textColor="#00E5FF"
-                      android:textSize="11sp"
-                      android:fontFamily="monospace"
-                      android:letterSpacing="0.12" />
-
-                  <TextView
-                      android:id="@+id/tvTerminal"
-                      android:layout_width="match_parent"
-                      android:layout_height="wrap_content"
-                      android:layout_marginTop="12dp"
-                      android:padding="10dp"
-                      android:background="@drawable/bg_red_panel"
-                      android:textColor="#00FF88"
-                      android:textSize="11sp"
-                      android:fontFamily="monospace"
+              android:layout_width="match_parent" android:layout_height="match_parent"
+              android:background="#030406" android:fillViewport="true">
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                  android:orientation="vertical" android:padding="18dp">
+                  <TextView android:id="@+id/tvTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:gravity="center" android:text="◢ SHADOW JOKER ◣" android:textColor="#FF1A3C"
+                      android:textSize="26sp" android:textStyle="bold" android:fontFamily="monospace"
+                      android:letterSpacing="0.12" android:shadowColor="#FF1A3C" android:shadowRadius="20" />
+                  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:gravity="center" android:layout_marginTop="4dp" android:text="[ v10.0 HYBRID // ROOT + NO-ROOT FALLBACK ]"
+                      android:textColor="#00E5FF" android:textSize="11sp" android:fontFamily="monospace" />
+                  <TextView android:id="@+id/tvTerminal" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:layout_marginTop="12dp" android:padding="10dp" android:background="@drawable/bg_red_panel"
+                      android:textColor="#00FF88" android:textSize="11sp" android:fontFamily="monospace"
                       android:lineSpacingExtra="3dp"
-                      android:text="> shadow joker core loading...\n> accessibility service patched\n> enemy scanner online\n> waiting for capture..." />
+                      android:text="> shadow joker hybrid loading...\n> root engine: checking...\n> no-root fallback: armed\n> waiting..." />
 
-                  <LinearLayout
-                      android:layout_width="match_parent"
-                      android:layout_height="wrap_content"
-                      android:layout_marginTop="14dp"
-                      android:orientation="vertical"
-                      android:background="@drawable/bg_red_panel"
-                      android:padding="14dp">
-
-                      <TextView
-                          android:layout_width="wrap_content"
-                          android:layout_height="wrap_content"
-                          android:text="[ COMBAT CONFIG ]"
-                          android:textColor="#FF3366"
-                          android:textSize="12sp"
+                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:layout_marginTop="14dp" android:orientation="vertical"
+                      android:background="@drawable/bg_red_panel" android:padding="14dp">
+                      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                          android:text="[ COMBAT CONFIG ]" android:textColor="#FF3366" android:textSize="12sp"
                           android:fontFamily="monospace" />
-
-                      <Switch
-                          android:id="@+id/switchOverlay"
-                          android:layout_width="match_parent"
-                          android:layout_height="wrap_content"
-                          android:layout_marginTop="6dp"
-                          android:text="ESP OVERLAY + FLOAT BUBBLE"
-                          android:textColor="#FFE8EC"
-                          android:fontFamily="monospace"
-                          android:checked="true" />
-
-                      <Switch
-                          android:id="@+id/switchHeadshot"
-                          android:layout_width="match_parent"
-                          android:layout_height="wrap_content"
-                          android:text="AUTO HEADSHOT DRAG"
-                          android:textColor="#FFE8EC"
-                          android:fontFamily="monospace"
-                          android:checked="true" />
-
-                      <Switch
-                          android:id="@+id/switchSnap"
-                          android:layout_width="match_parent"
-                          android:layout_height="wrap_content"
-                          android:text="SNAP AIM (FAST)"
-                          android:textColor="#FFE8EC"
-                          android:fontFamily="monospace"
-                          android:checked="true" />
-
-                      <Switch
-                          android:id="@+id/switchAutoFire"
-                          android:layout_width="match_parent"
-                          android:layout_height="wrap_content"
-                          android:text="AUTO FIRE ON LOCK"
-                          android:textColor="#FFE8EC"
-                          android:fontFamily="monospace"
-                          android:checked="false" />
-
-                      <Switch
-                          android:id="@+id/switchFov"
-                          android:layout_width="match_parent"
-                          android:layout_height="wrap_content"
-                          android:text="FOV RING"
-                          android:textColor="#FFE8EC"
-                          android:fontFamily="monospace"
-                          android:checked="true" />
-
-                      <Switch
-                          android:id="@+id/switchDebug"
-                          android:layout_width="match_parent"
-                          android:layout_height="wrap_content"
-                          android:text="DEBUG MARKERS (TEST)"
-                          android:textColor="#FFE8EC"
-                          android:fontFamily="monospace"
-                          android:checked="false" />
-
-                      <TextView
-                          android:id="@+id/tvFov"
-                          android:layout_width="match_parent"
-                          android:layout_height="wrap_content"
-                          android:layout_marginTop="8dp"
-                          android:text="RANGE : 160"
-                          android:textColor="#FF8899"
-                          android:textSize="12sp"
-                          android:fontFamily="monospace" />
-                      <SeekBar android:id="@+id/seekFov"
-                          android:layout_width="match_parent"
-                          android:layout_height="wrap_content"
-                          android:max="360" android:progress="160"
-                          android:progressTint="#FF1A3C" android:thumbTint="#FF1A3C" />
-
-                      <TextView
-                          android:id="@+id/tvSmooth"
-                          android:layout_width="match_parent"
-                          android:layout_height="wrap_content"
-                          android:layout_marginTop="6dp"
-                          android:text="SMOOTH : 2"
-                          android:textColor="#FF8899"
-                          android:textSize="12sp"
-                          android:fontFamily="monospace" />
-                      <SeekBar android:id="@+id/seekSmooth"
-                          android:layout_width="match_parent"
-                          android:layout_height="wrap_content"
-                          android:max="10" android:progress="2"
-                          android:progressTint="#FF1A3C" android:thumbTint="#FF1A3C" />
-
-                      <TextView
-                          android:id="@+id/tvSens"
-                          android:layout_width="match_parent"
-                          android:layout_height="wrap_content"
-                          android:layout_marginTop="6dp"
-                          android:text="SENSITIVITY : 65"
-                          android:textColor="#FF8899"
-                          android:textSize="12sp"
-                          android:fontFamily="monospace" />
-                      <SeekBar android:id="@+id/seekSens"
-                          android:layout_width="match_parent"
-                          android:layout_height="wrap_content"
-                          android:max="100" android:progress="65"
-                          android:progressTint="#FF1A3C" android:thumbTint="#FF1A3C" />
+                      <Switch android:id="@+id/switchOverlay" android:layout_width="match_parent"
+                          android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                          android:text="ESP OVERLAY + FLOAT BUBBLE" android:textColor="#FFE8EC"
+                          android:fontFamily="monospace" android:checked="true" />
+                      <Switch android:id="@+id/switchHeadshot" android:layout_width="match_parent"
+                          android:layout_height="wrap_content" android:text="AUTO HEADSHOT LOCK"
+                          android:textColor="#FFE8EC" android:fontFamily="monospace" android:checked="true" />
+                      <Switch android:id="@+id/switchSnap" android:layout_width="match_parent"
+                          android:layout_height="wrap_content" android:text="SNAP AIM (FAST)"
+                          android:textColor="#FFE8EC" android:fontFamily="monospace" android:checked="true" />
+                      <Switch android:id="@+id/switchAutoFire" android:layout_width="match_parent"
+                          android:layout_height="wrap_content" android:text="AUTO FIRE ON LOCK"
+                          android:textColor="#FFE8EC" android:fontFamily="monospace" android:checked="true" />
+                      <Switch android:id="@+id/switchFov" android:layout_width="match_parent"
+                          android:layout_height="wrap_content" android:text="FOV RING"
+                          android:textColor="#FFE8EC" android:fontFamily="monospace" android:checked="true" />
+                      <TextView android:id="@+id/tvFov" android:layout_width="match_parent" android:layout_height="wrap_content"
+                          android:layout_marginTop="8dp" android:text="RANGE : 180" android:textColor="#FF8899"
+                          android:textSize="12sp" android:fontFamily="monospace" />
+                      <SeekBar android:id="@+id/seekFov" android:layout_width="match_parent" android:layout_height="wrap_content"
+                          android:max="360" android:progress="180" android:progressTint="#FF1A3C" android:thumbTint="#FF1A3C" />
+                      <TextView android:id="@+id/tvSmooth" android:layout_width="match_parent" android:layout_height="wrap_content"
+                          android:layout_marginTop="6dp" android:text="SMOOTH : 1" android:textColor="#FF8899"
+                          android:textSize="12sp" android:fontFamily="monospace" />
+                      <SeekBar android:id="@+id/seekSmooth" android:layout_width="match_parent" android:layout_height="wrap_content"
+                          android:max="10" android:progress="1" android:progressTint="#FF1A3C" android:thumbTint="#FF1A3C" />
+                      <TextView android:id="@+id/tvSens" android:layout_width="match_parent" android:layout_height="wrap_content"
+                          android:layout_marginTop="6dp" android:text="AIM POWER : 75" android:textColor="#FF8899"
+                          android:textSize="12sp" android:fontFamily="monospace" />
+                      <SeekBar android:id="@+id/seekSens" android:layout_width="match_parent" android:layout_height="wrap_content"
+                          android:max="100" android:progress="75" android:progressTint="#FF1A3C" android:thumbTint="#FF1A3C" />
                   </LinearLayout>
 
-                  <Button
-                      android:id="@+id/btnAccess"
-                      android:layout_width="match_parent"
-                      android:layout_height="48dp"
-                      android:layout_marginTop="14dp"
-                      android:text="▶ ENABLE AIM ENGINE"
-                      android:textColor="#FFFFFF"
-                      android:textStyle="bold"
-                      android:textSize="13sp"
-                      android:fontFamily="monospace"
+                  <Button android:id="@+id/btnAccess" android:layout_width="match_parent" android:layout_height="48dp"
+                      android:layout_marginTop="14dp" android:text="▶ ENABLE AIM ENGINE" android:textColor="#FFFFFF"
+                      android:textStyle="bold" android:textSize="13sp" android:fontFamily="monospace"
                       android:background="@drawable/bg_red_button" />
-
-                  <Button
-                      android:id="@+id/btnBattery"
-                      android:layout_width="match_parent"
-                      android:layout_height="48dp"
-                      android:layout_marginTop="10dp"
-                      android:text="▶ DISABLE BATTERY OPTIMIZATION"
-                      android:textColor="#FFFFFF"
-                      android:textStyle="bold"
-                      android:textSize="12sp"
-                      android:fontFamily="monospace"
-                      android:background="@drawable/bg_red_button" />
-
-                  <Button
-                      android:id="@+id/btnCapture"
-                      android:layout_width="match_parent"
-                      android:layout_height="48dp"
-                      android:layout_marginTop="10dp"
-                      android:text="▶ GRANT SCREEN ACCESS"
-                      android:textColor="#FFFFFF"
-                      android:textStyle="bold"
-                      android:textSize="13sp"
-                      android:fontFamily="monospace"
-                      android:background="@drawable/bg_red_button" />
-
-                  <Button
-                      android:id="@+id/btnSave"
-                      android:layout_width="match_parent"
-                      android:layout_height="52dp"
-                      android:layout_marginTop="10dp"
-                      android:text="▶ DEPLOY SHADOW ENGINE"
-                      android:textColor="#FFFFFF"
-                      android:textStyle="bold"
-                      android:textSize="14sp"
-                      android:fontFamily="monospace"
-                      android:background="@drawable/bg_red_button" />
-
-                  <TextView
-                      android:layout_width="match_parent"
-                      android:layout_height="wrap_content"
-                      android:layout_marginTop="12dp"
-                      android:gravity="center"
-                      android:text="CREATE BY SHADOW JOKER // v7.2"
-                      android:textColor="#FF1A3C"
-                      android:textSize="11sp"
-                      android:fontFamily="monospace" />
+                  <Button android:id="@+id/btnBattery" android:layout_width="match_parent" android:layout_height="48dp"
+                      android:layout_marginTop="10dp" android:text="▶ DISABLE BATTERY OPTIMIZATION"
+                      android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="12sp"
+                      android:fontFamily="monospace" android:background="@drawable/bg_red_button" />
+                  <Button android:id="@+id/btnCapture" android:layout_width="match_parent" android:layout_height="48dp"
+                      android:layout_marginTop="10dp" android:text="▶ GRANT SCREEN ACCESS (NO-ROOT MODE)"
+                      android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="12sp"
+                      android:fontFamily="monospace" android:background="@drawable/bg_red_button" />
+                  <Button android:id="@+id/btnSave" android:layout_width="match_parent" android:layout_height="52dp"
+                      android:layout_marginTop="10dp" android:text="▶ DEPLOY HYBRID ENGINE"
+                      android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="14sp"
+                      android:fontFamily="monospace" android:background="@drawable/bg_red_button" />
+                  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:layout_marginTop="12dp" android:gravity="center"
+                      android:text="CREATE BY SHADOW JOKER // v10 HYBRID"
+                      android:textColor="#FF1A3C" android:textSize="11sp" android:fontFamily="monospace" />
               </LinearLayout>
           </ScrollView>
           EOF
 
           cat > android/app/src/main/java/com/dotbhai/ffaim/Config.java << 'EOF'
           package com.dotbhai.ffaim;
-
           public class Config {
-              public static int fov = 160;
-              public static int smooth = 2;
-              public static int sens = 65;
+              public static int fov = 180;
+              public static int smooth = 1;
+              public static int sens = 75;
               public static boolean headshot = true;
               public static boolean snapMode = true;
-              public static boolean autoFire = false;
+              public static boolean autoFire = true;
               public static boolean showFov = true;
               public static boolean espOn = true;
-              public static boolean debugMarkers = false;
           }
           EOF
 
@@ -520,8 +327,7 @@ jobs:
               private static final int REQ_PROJ = 200;
               private ValueAnimator pulse;
 
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
+              @Override protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   setContentView(R.layout.activity_main);
 
@@ -532,7 +338,6 @@ jobs:
                   Switch swSnap = findViewById(R.id.switchSnap);
                   Switch swAutoFire = findViewById(R.id.switchAutoFire);
                   Switch swFov = findViewById(R.id.switchFov);
-                  Switch swDebug = findViewById(R.id.switchDebug);
                   SeekBar seekFov = findViewById(R.id.seekFov);
                   SeekBar seekSmooth = findViewById(R.id.seekSmooth);
                   SeekBar seekSens = findViewById(R.id.seekSens);
@@ -553,28 +358,24 @@ jobs:
 
                   seekFov.setOnSeekBarChangeListener(simple((sb, p) -> tvFov.setText("RANGE : " + p)));
                   seekSmooth.setOnSeekBarChangeListener(simple((sb, p) -> tvSmooth.setText("SMOOTH : " + Math.max(1, p))));
-                  seekSens.setOnSeekBarChangeListener(simple((sb, p) -> tvSens.setText("SENSITIVITY : " + p)));
+                  seekSens.setOnSeekBarChangeListener(simple((sb, p) -> tvSens.setText("AIM POWER : " + p)));
 
                   btnAccess.setOnClickListener(v -> {
-                      tvTerminal.setText("> opening accessibility...\n> enable SHADOW JOKER AIM\n> if malfunctioning: toggle off then on");
+                      tvTerminal.setText("> opening accessibility...\n> enable SHADOW JOKER AIM\n> toggle off/on if malfunctioning");
                       startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
                   });
-
                   btnBattery.setOnClickListener(v -> {
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                           Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
                           i.setData(Uri.parse("package:" + getPackageName()));
                           startActivity(i);
-                          Toast.makeText(this, "Battery optimization off করুন", Toast.LENGTH_LONG).show();
                       }
                   });
-
                   btnCapture.setOnClickListener(v -> {
-                      tvTerminal.setText("> requesting screen capture...");
+                      tvTerminal.setText("> requesting screen capture (no-root fallback)...");
                       MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
                       startActivityForResult(mpm.createScreenCaptureIntent(), REQ_PROJ);
                   });
-
                   btnSave.setOnClickListener(v -> {
                       Config.fov = seekFov.getProgress();
                       Config.smooth = Math.max(1, seekSmooth.getProgress());
@@ -584,7 +385,6 @@ jobs:
                       Config.autoFire = swAutoFire.isChecked();
                       Config.showFov = swFov.isChecked();
                       Config.espOn = swOverlay.isChecked();
-                      Config.debugMarkers = swDebug.isChecked();
 
                       if (!Config.espOn) {
                           stopService(new Intent(this, OverlayService.class));
@@ -597,23 +397,16 @@ jobs:
                           Toast.makeText(this, "Overlay permission দাও, তারপর আবার চাপো", Toast.LENGTH_LONG).show();
                           return;
                       }
-                      if (OverlayService.resultCode == 0 || OverlayService.resultData == null) {
-                          Toast.makeText(this, "আগে GRANT SCREEN ACCESS চাপো", Toast.LENGTH_LONG).show();
-                          return;
-                      }
                       Intent svc = new Intent(this, OverlayService.class);
                       svc.putExtra("code", OverlayService.resultCode);
                       svc.putExtra("data", OverlayService.resultData);
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                          startForegroundService(svc);
-                      else
-                          startService(svc);
-                      tvTerminal.setText("> SHADOW ENGINE ONLINE\n> bubble floating active\n> headshot drag armed");
-                      Toast.makeText(this, "SHADOW JOKER ACTIVE", Toast.LENGTH_SHORT).show();
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc);
+                      else startService(svc);
+                      tvTerminal.setText("> HYBRID ENGINE ONLINE\n> root পেলে memory, নইলে screen fallback");
+                      Toast.makeText(this, "SHADOW JOKER v10 ACTIVE", Toast.LENGTH_SHORT).show();
                       finish();
                   });
               }
-
               interface IntCB { void on(SeekBar sb, int p); }
               private SeekBar.OnSeekBarChangeListener simple(IntCB cb) {
                   return new SeekBar.OnSeekBarChangeListener() {
@@ -622,9 +415,7 @@ jobs:
                       public void onStopTrackingTouch(SeekBar sb) {}
                   };
               }
-
-              @Override
-              protected void onActivityResult(int req, int res, Intent data) {
+              @Override protected void onActivityResult(int req, int res, Intent data) {
                   super.onActivityResult(req, res, data);
                   if (req == REQ_PROJ && res == Activity.RESULT_OK) {
                       OverlayService.resultCode = res;
@@ -632,9 +423,7 @@ jobs:
                       Toast.makeText(this, "Screen capture granted", Toast.LENGTH_SHORT).show();
                   }
               }
-
-              @Override
-              protected void onDestroy() {
+              @Override protected void onDestroy() {
                   if (pulse != null) pulse.cancel();
                   super.onDestroy();
               }
@@ -643,7 +432,6 @@ jobs:
 
           cat > android/app/src/main/java/com/dotbhai/ffaim/AimAccessibilityService.java << 'EOF'
           package com.dotbhai.ffaim;
-
           import android.accessibilityservice.AccessibilityService;
           import android.accessibilityservice.GestureDescription;
           import android.graphics.Path;
@@ -652,61 +440,31 @@ jobs:
           public class AimAccessibilityService extends AccessibilityService {
               public static AimAccessibilityService instance;
               private long lastTap = 0;
-
-              @Override
-              public void onServiceConnected() {
-                  super.onServiceConnected();
-                  instance = this;
-                  try {
-                      // Force re-init to avoid MIUI stuck state
-                      getServiceInfo();
-                  } catch (Throwable ignored) {}
-              }
-
-              @Override
-              public void onAccessibilityEvent(AccessibilityEvent e) {
-                  // Keep reference alive
-                  instance = this;
-              }
-
-              @Override
-              public void onInterrupt() {
-                  instance = this;
-              }
-
-              @Override
-              public void onDestroy() {
-                  instance = null;
-                  super.onDestroy();
-              }
+              @Override public void onServiceConnected() { super.onServiceConnected(); instance = this; }
+              @Override public void onAccessibilityEvent(AccessibilityEvent e) { instance = this; }
+              @Override public void onInterrupt() { instance = this; }
+              @Override public void onDestroy() { instance = null; super.onDestroy(); }
 
               public void drag(float fromX, float fromY, float toX, float toY, long duration) {
                   if (instance == null) return;
                   try {
-                      Path p = new Path();
-                      p.moveTo(fromX, fromY);
-                      p.lineTo(toX, toY);
-                      GestureDescription.StrokeDescription stroke =
+                      Path p = new Path(); p.moveTo(fromX, fromY); p.lineTo(toX, toY);
+                      GestureDescription.StrokeDescription s =
                               new GestureDescription.StrokeDescription(p, 0, Math.max(6, duration));
                       GestureDescription.Builder b = new GestureDescription.Builder();
-                      b.addStroke(stroke);
-                      dispatchGesture(b.build(), null, null);
+                      b.addStroke(s); dispatchGesture(b.build(), null, null);
                   } catch (Throwable ignored) {}
               }
-
               public void tap(float x, float y) {
                   if (instance == null) return;
                   long now = System.currentTimeMillis();
-                  if (now - lastTap < 80) return;
-                  lastTap = now;
+                  if (now - lastTap < 80) return; lastTap = now;
                   try {
-                      Path p = new Path();
-                      p.moveTo(x, y);
-                      GestureDescription.StrokeDescription stroke =
+                      Path p = new Path(); p.moveTo(x, y);
+                      GestureDescription.StrokeDescription s =
                               new GestureDescription.StrokeDescription(p, 0, 25);
                       GestureDescription.Builder b = new GestureDescription.Builder();
-                      b.addStroke(stroke);
-                      dispatchGesture(b.build(), null, null);
+                      b.addStroke(s); dispatchGesture(b.build(), null, null);
                   } catch (Throwable ignored) {}
               }
           }
@@ -714,7 +472,6 @@ jobs:
 
           cat > android/app/src/main/java/com/dotbhai/ffaim/HeadDetector.java << 'EOF'
           package com.dotbhai.ffaim;
-
           import android.graphics.Bitmap;
           import java.util.ArrayDeque;
           import java.util.ArrayList;
@@ -722,65 +479,52 @@ jobs:
 
           public class HeadDetector {
               public static class Head {
-                  public float x, y, size;
-                  public Head(float x, float y, float size) { this.x = x; this.y = y; this.size = size; }
+                  public float x, y, size, dist, hp;
+                  public Head(float x, float y, float size, float dist, float hp) {
+                      this.x = x; this.y = y; this.size = size; this.dist = dist; this.hp = hp;
+                  }
               }
-
               public static List<Head> detect(Bitmap src, int sensitivity, int fullW, int fullH) {
                   List<Head> out = new ArrayList<>();
                   if (src == null) return out;
-
-                  int sw = 160;
+                  int sw = 200;
                   int sh = Math.max(1, (int)(src.getHeight() * (sw / (float)src.getWidth())));
                   Bitmap small = Bitmap.createScaledBitmap(src, sw, sh, false);
                   if (small == null) return out;
-
                   int step = 2;
-                  int minCount = Math.max(2, 10 - sensitivity / 12);
-                  int cols = sw / step + 1;
-                  int rows = sh / step + 1;
+                  int minCount = Math.max(3, 12 - sensitivity / 10);
+                  int cols = sw / step + 1, rows = sh / step + 1;
                   boolean[][] mask = new boolean[cols][rows];
-
-                  int maxY = (int)(sh * 0.85f);
-                  int skipTop = (int)(sh * 0.05f);
-
+                  int skipTop = (int)(sh * 0.10f), maxY = (int)(sh * 0.80f);
+                  int skipLeft = (int)(sw * 0.04f), skipRight = (int)(sw * 0.96f);
                   for (int y = skipTop; y < maxY; y += step) {
-                      for (int x = 0; x < sw; x += step) {
+                      for (int x = skipLeft; x < skipRight; x += step) {
                           int c = small.getPixel(x, y);
-                          int r = (c >> 16) & 0xFF;
-                          int g = (c >> 8) & 0xFF;
-                          int b = c & 0xFF;
-
-                          boolean skin = (r > 75 && g > 30 && b > 12 && r > g && r > b
-                                  && (r - Math.min(g, b)) > 10 && Math.abs(r - g) > 10 && r < 253);
-                          int lum = (r * 30 + g * 59 + b * 11) / 100;
-                          boolean brightHead = lum > 170 && r >= g && g >= b;
-                          boolean warm = r > 140 && g < 110 && b < 80;
-                          boolean darkHead = sensitivity > 50 && lum < 55 && r < 70 && g < 70 && b < 70;
-
-                          if (skin || brightHead || warm || darkHead) {
-                              mask[x / step][y / step] = true;
-                          }
+                          int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                          boolean skin = (r > 85 && g > 35 && b > 18 && r > g && r > b
+                                  && (r - Math.min(g, b)) > 15 && Math.abs(r - g) > 15 && r < 250);
+                          boolean whiteHelmet = (r > 200 && g > 200 && b > 200);
+                          boolean darkHair = (r < 55 && g < 55 && b < 55);
+                          boolean armorGold = (r > 170 && g > 120 && b < 90 && Math.abs(r - g) < 80);
+                          boolean pureYellowUI = (r > 230 && g > 200 && b < 40);
+                          if (pureYellowUI) continue;
+                          if (skin || whiteHelmet || darkHair || armorGold) mask[x/step][y/step] = true;
                       }
                   }
                   small.recycle();
-
                   boolean[][] vis = new boolean[cols][rows];
                   for (int i = 0; i < cols; i++) {
                       for (int j = 0; j < rows; j++) {
                           if (!mask[i][j] || vis[i][j]) continue;
                           ArrayDeque<int[]> q = new ArrayDeque<>();
-                          q.add(new int[]{i, j});
-                          vis[i][j] = true;
+                          q.add(new int[]{i, j}); vis[i][j] = true;
                           float sumX = 0, sumY = 0; int cnt = 0;
                           int minI = i, maxI = i, minJ = j, maxJ = j;
                           while (!q.isEmpty()) {
                               int[] p = q.poll();
                               sumX += p[0]; sumY += p[1]; cnt++;
-                              if (p[0] < minI) minI = p[0];
-                              if (p[0] > maxI) maxI = p[0];
-                              if (p[1] < minJ) minJ = p[1];
-                              if (p[1] > maxJ) maxJ = p[1];
+                              if (p[0] < minI) minI = p[0]; if (p[0] > maxI) maxI = p[0];
+                              if (p[1] < minJ) minJ = p[1]; if (p[1] > maxJ) maxJ = p[1];
                               for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
                                   int ni = p[0] + dx, nj = p[1] + dy;
                                   if (ni < 0 || nj < 0 || ni >= cols || nj >= rows) continue;
@@ -788,16 +532,15 @@ jobs:
                               }
                           }
                           if (cnt >= minCount) {
-                              int bw = (maxI - minI + 1) * step;
-                              int bh = (maxJ - minJ + 1) * step;
+                              int bw = (maxI - minI + 1) * step, bh = (maxJ - minJ + 1) * step;
                               if (bh == 0) continue;
                               float ratio = bw / (float) bh;
-                              if (ratio > 0.22f && ratio < 2.8f && bw < sw * 0.5f) {
-                                  float cx = (sumX / cnt) * step;
-                                  float cy = (sumY / cnt) * step;
-                                  float scaleX = fullW / (float) sw;
-                                  float scaleY = fullH / (float) sh;
-                                  out.add(new Head(cx * scaleX, cy * scaleY, Math.max(bw, bh) * scaleX));
+                              if (ratio > 0.45f && ratio < 1.9f && bw < sw * 0.28f && bh < sh * 0.30f) {
+                                  float cx = (sumX / cnt) * step, cy = (sumY / cnt) * step;
+                                  float scaleX = fullW / (float) sw, scaleY = fullH / (float) sh;
+                                  float sx = cx * scaleX, sy = cy * scaleY;
+                                  float dist = (float)Math.sqrt((sx - fullW/2f)*(sx - fullW/2f) + (sy - fullH/2f)*(sy - fullH/2f)) / 18f;
+                                  out.add(new Head(sx, sy, Math.max(bw, bh) * scaleX * 0.55f + 20, dist, 100));
                               }
                           }
                       }
@@ -839,6 +582,10 @@ jobs:
           import android.view.WindowManager;
           import android.widget.FrameLayout;
           import android.widget.TextView;
+          import java.io.BufferedReader;
+          import java.io.InputStreamReader;
+          import java.net.ServerSocket;
+          import java.net.Socket;
           import java.nio.ByteBuffer;
           import java.util.ArrayList;
           import java.util.Collections;
@@ -853,22 +600,21 @@ jobs:
               private EspView espView;
               private TextView bubble;
               private WindowManager.LayoutParams panelParams;
+              private Handler mainHandler = new Handler(android.os.Looper.getMainLooper());
+              private HandlerThread bgThread;
+              private Handler bgHandler;
+              private boolean aimOn = true;
+              private volatile boolean running = true;
+              private int screenW, screenH, screenDpi, capW, capH;
+              private long lastAim = 0, lastFire = 0, lastScan = 0;
+              private List<HeadDetector.Head> heads = Collections.emptyList();
+              private String status = "booting...";
+              private boolean rootMode = false;
               private MediaProjection projection;
               private VirtualDisplay vDisplay;
               private ImageReader imageReader;
-              private HandlerThread bgThread;
-              private Handler bgHandler;
-              private Handler mainHandler = new Handler(android.os.Looper.getMainLooper());
-              private boolean aimOn = true;
-              private int screenW, screenH, screenDpi;
-              private int capW, capH;
-              private long lastScan = 0;
-              private long lastAim = 0;
-              private long lastFire = 0;
-              private volatile boolean running = true;
 
-              @Override
-              public void onCreate() {
+              @Override public void onCreate() {
                   super.onCreate();
                   try {
                       wm = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -877,63 +623,134 @@ jobs:
                       screenH = Math.max(1, dm.heightPixels);
                       screenDpi = Math.max(120, dm.densityDpi);
                       capW = Math.min(screenW, 720);
-                      capH = Math.max(1, (int)(screenH * (capW / (float) screenW)));
+                      capH = Math.max(1, (int)(screenH * (capW / (float)screenW)));
                       createChannel();
                       Notification n = notif();
-                      if (Build.VERSION.SDK_INT >= 29) {
-                          startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
-                      } else {
-                          startForeground(1, n);
-                      }
+                      if (Build.VERSION.SDK_INT >= 29)
+                          startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+                      else startForeground(1, n);
+
                       bgThread = new HandlerThread("shadow-bg");
                       bgThread.start();
                       bgHandler = new Handler(bgThread.getLooper());
-                      if (!Settings.canDrawOverlays(this)) {
-                          stopSelf();
-                          return;
-                      }
-                      startProjection();
+
+                      if (!Settings.canDrawOverlays(this)) { stopSelf(); return; }
                       showOverlay();
-                  } catch (Throwable t) {
-                      stopSelf();
-                  }
+                      startSocketServer();
+                      rootMode = checkRoot();
+                      if (rootMode) {
+                          status = "root found -> memory engine";
+                          startNativeEngine();
+                      } else {
+                          status = "no root -> screen fallback";
+                          startScreenFallback();
+                      }
+                  } catch (Throwable t) { stopSelf(); }
+              }
+
+              private boolean checkRoot() {
+                  try {
+                      Process p = new ProcessBuilder("su", "-c", "id").redirectErrorStream(true).start();
+                      BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
+                      String line = r.readLine();
+                      int c = p.waitFor();
+                      return c == 0 && line != null && line.contains("uid=0");
+                  } catch (Throwable t) { return false; }
               }
 
               private void createChannel() {
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                      NotificationChannel ch = new NotificationChannel("ff_aim",
-                              "SHADOW JOKER AIM", NotificationManager.IMPORTANCE_LOW);
+                      NotificationChannel ch = new NotificationChannel("ff_aim", "SHADOW JOKER AIM", NotificationManager.IMPORTANCE_LOW);
                       NotificationManager nm = getSystemService(NotificationManager.class);
                       nm.createNotificationChannel(ch);
                   }
               }
-
               private Notification notif() {
                   Notification.Builder b = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                          ? new Notification.Builder(this, "ff_aim")
-                          : new Notification.Builder(this);
-                  return b.setContentTitle("SHADOW JOKER AIM v7.2")
-                          .setContentText("Enemy tracker + headshot drag running")
-                          .setSmallIcon(android.R.drawable.ic_menu_compass).build();
+                          ? new Notification.Builder(this, "ff_aim") : new Notification.Builder(this);
+                  return b.setContentTitle("SHADOW JOKER v10 HYBRID").setContentText("root/screen engine").setSmallIcon(android.R.drawable.ic_menu_compass).build();
               }
 
-              private void startProjection() {
+              private void startNativeEngine() {
+                  new Thread(() -> {
+                      try {
+                          String path = getApplicationInfo().nativeLibraryDir + "/libffmem.so";
+                          ProcessBuilder pb = new ProcessBuilder("su", "-c", path + " " + screenW + " " + screenH);
+                          pb.redirectErrorStream(true);
+                          Process p = pb.start();
+                          BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
+                          String line;
+                          while (running && (line = r.readLine()) != null) {
+                              final String msg = line;
+                              mainHandler.post(() -> status = msg);
+                          }
+                          int c = p.waitFor();
+                          mainHandler.post(() -> {
+                              status = "root engine exit " + c + " -> fallback";
+                              startScreenFallback();
+                          });
+                      } catch (Throwable t) {
+                          mainHandler.post(() -> { status = "root fail -> fallback"; startScreenFallback(); });
+                      }
+                  }).start();
+              }
+
+              private void startSocketServer() {
+                  new Thread(() -> {
+                      try {
+                          ServerSocket server = new ServerSocket(27100);
+                          while (running) {
+                              Socket c = server.accept();
+                              BufferedReader in = new BufferedReader(new InputStreamReader(c.getInputStream()));
+                              String line;
+                              List<HeadDetector.Head> frame = new ArrayList<>();
+                              while (running && (line = in.readLine()) != null) {
+                                  if (line.startsWith("B")) frame.clear();
+                                  else if (line.startsWith("E ")) {
+                                      String[] p = line.split(" ");
+                                      if (p.length >= 6) {
+                                          try {
+                                              frame.add(new HeadDetector.Head(
+                                                  Float.parseFloat(p[1]), Float.parseFloat(p[2]),
+                                                  Float.parseFloat(p[3]), Float.parseFloat(p[4]),
+                                                  Float.parseFloat(p[5])));
+                                          } catch (Exception ignored) {}
+                                      }
+                                  } else if (line.startsWith("Z")) {
+                                      final List<HeadDetector.Head> snap = new ArrayList<>(frame);
+                                      mainHandler.post(() -> {
+                                          heads = snap;
+                                          if (espView != null) espView.setHeads(snap);
+                                          if (Config.headshot && aimOn) doAim(snap);
+                                      });
+                                  } else if (line.startsWith("INFO ")) {
+                                      final String msg = line.substring(5);
+                                      mainHandler.post(() -> status = msg);
+                                  }
+                              }
+                              c.close();
+                          }
+                      } catch (Throwable t) { mainHandler.post(() -> status = "sock: " + t.getMessage()); }
+                  }).start();
+              }
+
+              private void startScreenFallback() {
+                  if (projection != null) return;
+                  if (resultCode == 0 || resultData == null) {
+                      mainHandler.post(() -> status = "no root + no screen capture -> GRANT SCREEN ACCESS চাপো");
+                      return;
+                  }
                   try {
-                      if (resultCode == 0 || resultData == null) return;
                       MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
                       projection = mpm.getMediaProjection(resultCode, resultData);
                       if (projection == null) return;
-
                       projection.registerCallback(new MediaProjection.Callback() {
-                          @Override public void onStop() { running = false; }
+                          @Override public void onStop() { projection = null; }
                       }, bgHandler);
-
                       imageReader = ImageReader.newInstance(capW, capH, PixelFormat.RGBA_8888, 2);
-                      vDisplay = projection.createVirtualDisplay("ShadowJoker",
-                              capW, capH, screenDpi,
+                      vDisplay = projection.createVirtualDisplay("ShadowJoker", capW, capH, screenDpi,
                               DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
                               imageReader.getSurface(), null, bgHandler);
-
                       imageReader.setOnImageAvailableListener(reader -> {
                           Image img = null;
                           try {
@@ -946,20 +763,21 @@ jobs:
                               Bitmap bmp = imageToBitmap(img);
                               img.close(); img = null;
                               if (bmp == null) return;
-                              List<HeadDetector.Head> heads =
-                                      HeadDetector.detect(bmp, Config.sens, screenW, screenH);
+                              List<HeadDetector.Head> hs = HeadDetector.detect(bmp, Config.sens, screenW, screenH);
                               bmp.recycle();
-                              final List<HeadDetector.Head> finalHeads = heads;
+                              final List<HeadDetector.Head> snap = hs;
                               mainHandler.post(() -> {
                                   if (!running) return;
-                                  if (espView != null) espView.setHeads(finalHeads);
-                                  if (Config.headshot && aimOn) doAim(finalHeads);
+                                  heads = snap;
+                                  if (espView != null) espView.setHeads(snap);
+                                  if (Config.headshot && aimOn) doAim(snap);
                               });
                           } catch (Throwable ignored) {
                               if (img != null) try { img.close(); } catch (Exception e) {}
                           }
                       }, bgHandler);
-                  } catch (Throwable ignored) {}
+                      mainHandler.post(() -> status = "screen fallback active");
+                  } catch (Throwable t) { mainHandler.post(() -> status = "screen fail: " + t.getMessage()); }
               }
 
               private Bitmap imageToBitmap(Image img) {
@@ -979,37 +797,30 @@ jobs:
                   } catch (Throwable e) { return null; }
               }
 
-              private void doAim(List<HeadDetector.Head> heads) {
-                  if (AimAccessibilityService.instance == null || heads == null || heads.isEmpty()) return;
+              private void doAim(List<HeadDetector.Head> hs) {
+                  if (AimAccessibilityService.instance == null || hs == null || hs.isEmpty()) return;
                   long now = System.currentTimeMillis();
-                  if (now - lastAim < 40) return;
-                  lastAim = now;
+                  if (now - lastAim < 26) return; lastAim = now;
                   float cx = screenW / 2f, cy = screenH / 2f;
                   HeadDetector.Head best = null; float bestD = Float.MAX_VALUE;
-                  for (HeadDetector.Head h : heads) {
+                  for (HeadDetector.Head h : hs) {
                       float dx = h.x - cx, dy = h.y - cy;
                       float d = (float)Math.sqrt(dx*dx + dy*dy);
-                      if (d < bestD && d <= Config.fov * 3.2f) { bestD = d; best = h; }
+                      if (d < bestD && d <= Config.fov * 3.5f) { bestD = d; best = h; }
                   }
                   if (best == null) return;
                   float dx = best.x - cx, dy = best.y - cy;
-
-                  float factor;
-                  float maxStep;
-                  if (Config.snapMode) {
-                      factor = Math.min(0.75f, 0.4f + Config.sens / 180f);
-                      maxStep = 55f;
-                  } else {
-                      factor = Math.min(0.35f, 0.2f / Math.max(1, Config.smooth) + Config.sens / 1400f);
-                      maxStep = 28f;
+                  float factor = Config.snapMode
+                          ? Math.min(0.98f, 0.6f + Config.sens / 140f)
+                          : Math.min(0.5f, 0.3f / Math.max(1, Config.smooth) + Config.sens / 1000f);
+                  float maxStep = Config.snapMode ? 110f : 45f;
+                  for (int p = 0; p < 2; p++) {
+                      float sx = dx * factor, sy = dy * factor;
+                      float mag = (float)Math.sqrt(sx*sx + sy*sy);
+                      if (mag > maxStep) { sx = sx / mag * maxStep; sy = sy / mag * maxStep; }
+                      AimAccessibilityService.instance.drag(cx, cy, cx + sx, cy + sy, 14);
                   }
-
-                  float stepX = dx * factor, stepY = dy * factor;
-                  float mag = (float)Math.sqrt(stepX*stepX + stepY*stepY);
-                  if (mag > maxStep) { stepX = stepX / mag * maxStep; stepY = stepY / mag * maxStep; }
-                  AimAccessibilityService.instance.drag(cx, cy, cx + stepX, cy + stepY, 20);
-
-                  if (Config.autoFire && bestD < 95 && now - lastFire > 160) {
+                  if (Config.autoFire && bestD < 100 && now - lastFire > 130) {
                       lastFire = now;
                       AimAccessibilityService.instance.tap(screenW * 0.88f, screenH * 0.78f);
                   }
@@ -1019,14 +830,11 @@ jobs:
                   try {
                       espRoot = new FrameLayout(this);
                       espRoot.setBackgroundColor(Color.TRANSPARENT);
-                      espView = new EspView(this);
+                      espView = new EspView(this, () -> status);
                       espRoot.addView(espView, new FrameLayout.LayoutParams(
-                              FrameLayout.LayoutParams.MATCH_PARENT,
-                              FrameLayout.LayoutParams.MATCH_PARENT));
-
+                              FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
                       WindowManager.LayoutParams rootLp = new WindowManager.LayoutParams(
-                              WindowManager.LayoutParams.MATCH_PARENT,
-                              WindowManager.LayoutParams.MATCH_PARENT,
+                              WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
                               Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                                       ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                                       : WindowManager.LayoutParams.TYPE_PHONE,
@@ -1041,13 +849,10 @@ jobs:
                       bubble.setTextColor(Color.parseColor("#FF3366"));
                       bubble.setTextSize(22);
                       bubble.setGravity(Gravity.CENTER);
-                      bubble.setWidth(110);
-                      bubble.setHeight(110);
+                      bubble.setWidth(110); bubble.setHeight(110);
                       bubble.setBackgroundResource(R.drawable.bg_float_bubble);
-
                       panelParams = new WindowManager.LayoutParams(
-                              WindowManager.LayoutParams.WRAP_CONTENT,
-                              WindowManager.LayoutParams.WRAP_CONTENT,
+                              WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                               Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                                       ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                                       : WindowManager.LayoutParams.TYPE_PHONE,
@@ -1056,7 +861,6 @@ jobs:
                               PixelFormat.TRANSLUCENT);
                       panelParams.gravity = Gravity.TOP | Gravity.START;
                       panelParams.x = 30; panelParams.y = 120;
-
                       bubble.setOnTouchListener(new View.OnTouchListener() {
                           float dx, dy; long t;
                           @Override public boolean onTouch(View v, MotionEvent e) {
@@ -1064,11 +868,10 @@ jobs:
                                   case MotionEvent.ACTION_DOWN:
                                       dx = e.getRawX() - panelParams.x;
                                       dy = e.getRawY() - panelParams.y;
-                                      t = System.currentTimeMillis();
-                                      return true;
+                                      t = System.currentTimeMillis(); return true;
                                   case MotionEvent.ACTION_MOVE:
-                                      panelParams.x = (int) (e.getRawX() - dx);
-                                      panelParams.y = (int) (e.getRawY() - dy);
+                                      panelParams.x = (int)(e.getRawX() - dx);
+                                      panelParams.y = (int)(e.getRawY() - dy);
                                       try { wm.updateViewLayout(v, panelParams); } catch (Exception ignored) {}
                                       return true;
                                   case MotionEvent.ACTION_UP:
@@ -1090,17 +893,14 @@ jobs:
                   running = false;
                   try { if (vDisplay != null) vDisplay.release(); } catch (Exception ignored) {}
                   try { if (projection != null) projection.stop(); } catch (Exception ignored) {}
-                  try {
-                      if (espRoot != null && espRoot.isAttachedToWindow()) wm.removeView(espRoot);
-                  } catch (Exception ignored) {}
-                  try {
-                      if (bubble != null && bubble.isAttachedToWindow()) wm.removeView(bubble);
-                  } catch (Exception ignored) {}
+                  try { if (espRoot != null && espRoot.isAttachedToWindow()) wm.removeView(espRoot); } catch (Exception ignored) {}
+                  try { if (bubble != null && bubble.isAttachedToWindow()) wm.removeView(bubble); } catch (Exception ignored) {}
                   try { if (bgThread != null) bgThread.quitSafely(); } catch (Exception ignored) {}
                   super.onDestroy();
               }
-
               @Override public IBinder onBind(Intent intent) { return null; }
+
+              interface StatusProvider { String get(); }
 
               static class EspView extends View {
                   private final Paint fovPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1109,62 +909,25 @@ jobs:
                   private final Paint headPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                   private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                   private final Paint hudPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                  private final Paint scanPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                   private final Paint radarPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                   private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                   private List<HeadDetector.Head> raw = Collections.emptyList();
-                  private final List<HeadDetector.Head> smooth = new ArrayList<>();
                   private boolean paused = false;
-                  private float scanY = 0;
                   private long fpsTime = System.currentTimeMillis();
                   private int frames = 0, fps = 0;
+                  private final StatusProvider status;
 
-                  EspView(android.content.Context c) {
-                      super(c);
-                      setBackgroundColor(Color.TRANSPARENT);
-
-                      fovPaint.setColor(Color.parseColor("#FF1A3C"));
-                      fovPaint.setStyle(Paint.Style.STROKE);
-                      fovPaint.setStrokeWidth(3f);
-                      fovPaint.setAlpha(190);
-
-                      laserPaint.setColor(Color.parseColor("#00E5FF"));
-                      laserPaint.setStyle(Paint.Style.STROKE);
-                      laserPaint.setStrokeWidth(2.5f);
-                      laserPaint.setAlpha(220);
-
-                      boxPaint.setColor(Color.parseColor("#FF1A3C"));
-                      boxPaint.setStyle(Paint.Style.STROKE);
-                      boxPaint.setStrokeWidth(4f);
-
-                      headPaint.setColor(Color.parseColor("#00FF88"));
-                      headPaint.setStyle(Paint.Style.STROKE);
-                      headPaint.setStrokeWidth(3f);
-
-                      textPaint.setColor(Color.parseColor("#00FF88"));
-                      textPaint.setTextSize(22f);
-                      textPaint.setFakeBoldText(true);
-                      textPaint.setTypeface(android.graphics.Typeface.MONOSPACE);
-
-                      hudPaint.setColor(Color.parseColor("#FF3366"));
-                      hudPaint.setTextSize(20f);
-                      hudPaint.setFakeBoldText(true);
-                      hudPaint.setTypeface(android.graphics.Typeface.MONOSPACE);
-
-                      scanPaint.setColor(Color.parseColor("#33FF1A3C"));
-                      scanPaint.setStyle(Paint.Style.STROKE);
-                      scanPaint.setStrokeWidth(2f);
-
-                      radarPaint.setColor(Color.parseColor("#FF3366"));
-                      radarPaint.setStyle(Paint.Style.STROKE);
-                      radarPaint.setStrokeWidth(2f);
-
-                      borderPaint.setColor(Color.parseColor("#FF1A3C"));
-                      borderPaint.setStyle(Paint.Style.STROKE);
-                      borderPaint.setStrokeWidth(4f);
-                      borderPaint.setAlpha(200);
+                  EspView(android.content.Context c, StatusProvider sp) {
+                      super(c); this.status = sp; setBackgroundColor(Color.TRANSPARENT);
+                      fovPaint.setColor(Color.parseColor("#FF1A3C")); fovPaint.setStyle(Paint.Style.STROKE); fovPaint.setStrokeWidth(3f); fovPaint.setAlpha(190);
+                      laserPaint.setColor(Color.parseColor("#00E5FF")); laserPaint.setStyle(Paint.Style.STROKE); laserPaint.setStrokeWidth(2.5f); laserPaint.setAlpha(220);
+                      boxPaint.setColor(Color.parseColor("#FF1A3C")); boxPaint.setStyle(Paint.Style.STROKE); boxPaint.setStrokeWidth(4f);
+                      headPaint.setColor(Color.parseColor("#00FF88")); headPaint.setStyle(Paint.Style.STROKE); headPaint.setStrokeWidth(3f);
+                      textPaint.setColor(Color.parseColor("#00FF88")); textPaint.setTextSize(22f); textPaint.setFakeBoldText(true); textPaint.setTypeface(android.graphics.Typeface.MONOSPACE);
+                      hudPaint.setColor(Color.parseColor("#FF3366")); hudPaint.setTextSize(19f); hudPaint.setFakeBoldText(true); hudPaint.setTypeface(android.graphics.Typeface.MONOSPACE);
+                      radarPaint.setColor(Color.parseColor("#FF3366")); radarPaint.setStyle(Paint.Style.STROKE); radarPaint.setStrokeWidth(2f);
+                      borderPaint.setColor(Color.parseColor("#FF1A3C")); borderPaint.setStyle(Paint.Style.STROKE); borderPaint.setStrokeWidth(4f); borderPaint.setAlpha(200);
                   }
-
                   void setHeads(List<HeadDetector.Head> h) { raw = h; invalidate(); }
                   void setPaused(boolean p) { paused = p; invalidate(); }
 
@@ -1173,64 +936,24 @@ jobs:
                       int W = getWidth(), H = getHeight();
                       if (W <= 0 || H <= 0) return;
                       float cx = W / 2f, cy = H / 2f;
-
                       canvas.drawRect(4, 4, W - 4, H - 4, borderPaint);
-
-                      frames++;
-                      long now = System.currentTimeMillis();
+                      frames++; long now = System.currentTimeMillis();
                       if (now - fpsTime >= 1000) { fps = frames; frames = 0; fpsTime = now; }
-
                       if (!paused && Config.showFov) {
                           canvas.drawCircle(cx, cy, Config.fov * 2.1f, fovPaint);
                           canvas.drawLine(cx - 22, cy, cx + 22, cy, fovPaint);
                           canvas.drawLine(cx, cy - 22, cx, cy + 22, fovPaint);
                       }
-
-                      scanY += 18f;
-                      if (scanY > H) scanY = 0;
-                      canvas.drawLine(0, scanY, W, scanY, scanPaint);
-
-                      List<HeadDetector.Head> drawList = raw;
-                      if (Config.debugMarkers && (drawList == null || drawList.isEmpty())) {
-                          List<HeadDetector.Head> demo = new ArrayList<>();
-                          demo.add(new HeadDetector.Head(W * 0.30f, H * 0.35f, 70));
-                          demo.add(new HeadDetector.Head(W * 0.70f, H * 0.42f, 60));
-                          demo.add(new HeadDetector.Head(W * 0.52f, H * 0.28f, 80));
-                          drawList = demo;
-                      }
-
-                      float bestDist = Float.MAX_VALUE;
-                      float targetX = -1, targetY = -1;
-                      int enemyCount = 0;
-
-                      if (!paused && drawList != null && !drawList.isEmpty()) {
-                          enemyCount = drawList.size();
-                          if (Config.debugMarkers && (raw == null || raw.isEmpty())) {
-                              smooth.clear();
-                              for (HeadDetector.Head h : drawList) smooth.add(new HeadDetector.Head(h.x, h.y, h.size));
-                          } else if (smooth.size() != raw.size()) {
-                              smooth.clear();
-                              for (HeadDetector.Head h : raw) smooth.add(new HeadDetector.Head(h.x, h.y, h.size));
-                          } else {
-                              for (int i = 0; i < raw.size(); i++) {
-                                  HeadDetector.Head s = smooth.get(i), r = raw.get(i);
-                                  float a = 0.5f;
-                                  s.x += (r.x - s.x) * a;
-                                  s.y += (r.y - s.y) * a;
-                                  s.size += (r.size - s.size) * a;
-                              }
-                          }
-
-                          for (HeadDetector.Head h : smooth) {
+                      List<HeadDetector.Head> list = raw;
+                      int enemyCount = (list == null) ? 0 : list.size();
+                      float bestDist = Float.MAX_VALUE, tx = -1, ty = -1;
+                      if (!paused && list != null && !list.isEmpty()) {
+                          for (HeadDetector.Head h : list) {
                               float dx = h.x - cx, dy = h.y - cy;
                               float dist = (float)Math.sqrt(dx*dx + dy*dy);
-                              if (dist > Config.fov * 4.0f) continue;
-
                               canvas.drawLine(cx, H - 40, h.x, h.y, laserPaint);
-
-                              float s = Math.max(26, Math.min(74, h.size * 0.55f + 20));
+                              float s = Math.max(30, Math.min(90, h.size));
                               canvas.drawRect(h.x - s, h.y - s, h.x + s, h.y + s, boxPaint);
-
                               float t = 12;
                               canvas.drawLine(h.x - s, h.y - s, h.x - s + t, h.y - s, boxPaint);
                               canvas.drawLine(h.x - s, h.y - s, h.x - s, h.y - s + t, boxPaint);
@@ -1240,59 +963,90 @@ jobs:
                               canvas.drawLine(h.x - s, h.y + s, h.x - s, h.y + s - t, boxPaint);
                               canvas.drawLine(h.x + s, h.y + s, h.x + s - t, h.y + s, boxPaint);
                               canvas.drawLine(h.x + s, h.y + s, h.x + s, h.y + s - t, boxPaint);
-
                               canvas.drawCircle(h.x, h.y, s * 0.55f, headPaint);
-                              canvas.drawText("HS", h.x + s + 6, h.y - s + 6, textPaint);
-                              int meters = (int)(dist / 18);
-                              canvas.drawText(meters + "m", h.x - s, h.y + s + 24, textPaint);
-
-                              if (dist < bestDist) { bestDist = dist; targetX = h.x; targetY = h.y; }
+                              canvas.drawText("HS " + (int)h.hp, h.x + s + 6, h.y - s + 6, textPaint);
+                              canvas.drawText((int)h.dist + "m", h.x - s, h.y + s + 24, textPaint);
+                              if (dist < bestDist) { bestDist = dist; tx = h.x; ty = h.y; }
                           }
                       }
-
-                      if (targetX > 0) {
-                          float s = 42;
+                      if (tx > 0) {
+                          float s = 44;
                           Paint lock = new Paint(Paint.ANTI_ALIAS_FLAG);
-                          lock.setColor(Color.parseColor("#00FF88"));
-                          lock.setStyle(Paint.Style.STROKE);
-                          lock.setStrokeWidth(4f);
-                          canvas.drawLine(targetX - s, targetY - s, targetX - s + 18, targetY - s, lock);
-                          canvas.drawLine(targetX - s, targetY - s, targetX - s, targetY - s + 18, lock);
-                          canvas.drawLine(targetX + s, targetY - s, targetX + s - 18, targetY - s, lock);
-                          canvas.drawLine(targetX + s, targetY - s, targetX + s, targetY - s + 18, lock);
-                          canvas.drawLine(targetX - s, targetY + s, targetX - s + 18, targetY + s, lock);
-                          canvas.drawLine(targetX - s, targetY + s, targetX - s, targetY + s - 18, lock);
-                          canvas.drawLine(targetX + s, targetY + s, targetX + s - 18, targetY + s, lock);
-                          canvas.drawLine(targetX + s, targetY + s, targetX + s, targetY + s - 18, lock);
+                          lock.setColor(Color.parseColor("#00FF88")); lock.setStyle(Paint.Style.STROKE); lock.setStrokeWidth(4f);
+                          canvas.drawLine(tx - s, ty - s, tx - s + 18, ty - s, lock);
+                          canvas.drawLine(tx - s, ty - s, tx - s, ty - s + 18, lock);
+                          canvas.drawLine(tx + s, ty - s, tx + s - 18, ty - s, lock);
+                          canvas.drawLine(tx + s, ty - s, tx + s, ty - s + 18, lock);
+                          canvas.drawLine(tx - s, ty + s, tx - s + 18, ty + s, lock);
+                          canvas.drawLine(tx - s, ty + s, tx - s, ty + s - 18, lock);
+                          canvas.drawLine(tx + s, ty + s, tx + s - 18, ty + s, lock);
+                          canvas.drawLine(tx + s, ty + s, tx + s, ty + s - 18, lock);
                       }
-
-                      canvas.drawText("SHADOW JOKER v7.2 // " + fps + " FPS", 26, 44, hudPaint);
+                      canvas.drawText("SHADOW JOKER v10 // " + fps + " FPS", 26, 44, hudPaint);
                       canvas.drawText("TARGETS: " + enemyCount + "  MODE: " + (Config.snapMode ? "SNAP" : "SMOOTH"), 26, 74, hudPaint);
-                      canvas.drawText("RANGE: " + Config.fov + "  SENS: " + Config.sens, 26, 104, hudPaint);
-
+                      String st = (status != null) ? status.get() : "";
+                      if (st != null && st.length() > 46) st = st.substring(0, 46);
+                      canvas.drawText("ENGINE: " + st, 26, 104, hudPaint);
                       float rcx = W - 130, rcy = H - 130, rr = 90;
                       canvas.drawCircle(rcx, rcy, rr, radarPaint);
                       canvas.drawLine(rcx - rr, rcy, rcx + rr, rcy, radarPaint);
                       canvas.drawLine(rcx, rcy - rr, rcx, rcy + rr, radarPaint);
                       canvas.drawCircle(rcx, rcy, 4, radarPaint);
-                      if (!paused && drawList != null) {
-                          for (HeadDetector.Head h : drawList) {
-                              float dx = (h.x - cx) / 25f;
-                              float dy = (h.y - cy) / 25f;
+                      if (!paused && list != null) {
+                          for (HeadDetector.Head h : list) {
+                              float dx = (h.x - cx) / 25f, dy = (h.y - cy) / 25f;
                               float m = (float)Math.sqrt(dx*dx + dy*dy);
                               if (m > rr - 4) { dx = dx / m * (rr - 4); dy = dy / m * (rr - 4); }
                               canvas.drawCircle(rcx + dx, rcy + dy, 5, boxPaint);
                           }
                       }
-
                       postInvalidateOnAnimation();
                   }
               }
           }
           EOF
 
-      - name: Setup Gradle 8.2
-        uses: gradle/actions/setup-gradle@v4
+          # Native engine (same as v9, included in same APK)
+          cat > android/ffmem.c << 'EOF'
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <unistd.h>
+          #include <fcntl.h>
+          #include <dirent.h>
+          #include <stdint.h>
+          #include <math.h>
+          #include <ctype.h>
+          #include <errno.h>
+          #include <sys/socket.h>
+          #include <netinet/in.h>
+          #include <arpa/inet.h>
+          typedef unsigned long long u64;
+          static int g_pid=0,g_mem=-1,g_vm_orient=0,g_sw=1080,g_sh=2400;
+          static u64 g_base=0,g_vm=0,off_vm=0,off_elist=0,off_ecount=0,off_lplayer=0;
+          static u64 off_bonearr=0x160,off_head=0x1A8,off_neck=0x1AC,off_health=0x1D8,entity_step=8;
+          static int max_entities=96;
+          static const char* pkgs[]={"com.dts.freefireth","com.dts.freefiremax","com.garena.game.kgvn","com.garena.game.kgbd","com.garena.game.kgth","com.garena.game.kgid","com.garena.game.kgtw",NULL};
+          static int is_pkg(const char* n){for(int i=0;pkgs[i];i++) if(!strcmp(n,pkgs[i])) return 1; return 0;}
+          static int find_pid(void){DIR* d=opendir("/proc"); if(!d) return 0; struct dirent* e; while((e=readdir(d))){ if(!isdigit((unsigned char)e->d_name[0])) continue; char p[64],c[256]; snprintf(p,sizeof(p),"/proc/%s/cmdline",e->d_name); int fd=open(p,O_RDONLY); if(fd<0) continue; ssize_t n=read(fd,c,255); close(fd); if(n<=0) continue; c[n]=0; for(ssize_t i=0;i<n;i++) if(!c[i]) c[i]=' '; char* q=c; while(*q==' ') q++; char* sp=strchr(q,' '); if(sp) *sp=0; if(is_pkg(q)){int pid=atoi(e->d_name); closedir(d); return pid;}} closedir(d); return 0;}
+          static int read_mem(u64 a,void* b,size_t s){ if(g_mem<0) return 0; return pread(g_mem,b,s,(off_t)a)==(ssize_t)s; }
+          static int read_u64(u64 a,u64* o){return read_mem(a,o,8);} static int read_u32(u64 a,uint32_t* o){return read_mem(a,o,4);} static int read_f32(u64 a,float* o){return read_mem(a,o,4);}
+          static u64 res(u64 v){ if(!v) return 0; return (v>=0x10000000ULL)?v:g_base+v; }
+          static void load_off(void){ FILE* f=fopen("/data/local/tmp/shadow_offsets.ini","r"); if(!f) return; char l[256]; while(fgets(l,sizeof(l),f)){ char* h=strchr(l,'#'); if(h) *h=0; char* eq=strchr(l,'='); if(!eq) continue; *eq=0; char* k=l; char* v=eq+1; while(*k&&isspace((unsigned char)*k))k++; char* ke=k+strlen(k); while(ke>k&&isspace((unsigned char)ke[-1]))*(--ke)=0; while(*v&&isspace((unsigned char)*v))v++; u64 val=strtoull(v,NULL,0); if(!strcmp(k,"view_matrix"))off_vm=val; else if(!strcmp(k,"entity_list"))off_elist=val; else if(!strcmp(k,"entity_count"))off_ecount=val; else if(!strcmp(k,"local_player"))off_lplayer=val; else if(!strcmp(k,"bone_array_off"))off_bonearr=val; else if(!strcmp(k,"bone_head"))off_head=val; else if(!strcmp(k,"bone_neck"))off_neck=val; else if(!strcmp(k,"health_off"))off_health=val; else if(!strcmp(k,"entity_step"))entity_step=val; else if(!strcmp(k,"max_entities"))max_entities=(int)val;} fclose(f); }
+          static u64 find_base(void){ char p[64]; snprintf(p,sizeof(p),"/proc/%d/maps",g_pid); FILE* f=fopen(p,"r"); if(!f) return 0; char l[512]; u64 b=0; while(fgets(l,sizeof(l),f)){ if(strstr(l,"libil2cpp.so")){ unsigned long long s=0,e=0,o=0; if(sscanf(l,"%llx-%llx %*s %llx",&s,&e,&o)==3){b=s-o;break;}}} fclose(f); return b; }
+          static int check_vm(const float* m,int* ori){ if(fabsf(m[12])<0.02f&&fabsf(m[13])<0.02f&&fabsf(m[14])<0.02f&&fabsf(m[15]-1)<0.05f){float r0=m[0]*m[0]+m[1]*m[1]+m[2]*m[2],r1=m[4]*m[4]+m[5]*m[5]+m[6]*m[6]; if(r0>0.2f&&r0<5&&r1>0.2f&&r1<5){*ori=0;return 1;}} if(fabsf(m[3])<0.02f&&fabsf(m[7])<0.02f&&fabsf(m[11])<0.02f&&fabsf(m[15]-1)<0.05f){float r0=m[0]*m[0]+m[4]*m[4]+m[8]*m[8],r1=m[1]*m[1]+m[5]*m[5]+m[9]*m[9]; if(r0>0.2f&&r0<5&&r1>0.2f&&r1<5){*ori=1;return 1;}} return 0; }
+          static u64 scan_vm(void){ char p[64]; snprintf(p,sizeof(p),"/proc/%d/maps",g_pid); FILE* f=fopen(p,"r"); if(!f) return 0; char l[512]; u64 best=0; int bo=0; while(fgets(l,sizeof(l),f)){ unsigned long long s=0,e=0; char perm[8]={0}; if(sscanf(l,"%llx-%llx %7s",&s,&e,perm)!=3) continue; if(perm[0]!='r'||perm[1]!='w') continue; u64 sz=e-s; if(sz<64||sz>(64ULL*1024*1024)) continue; const size_t CH=2*1024*1024; unsigned char* buf=malloc(CH); if(!buf) break; u64 pos=s; while(pos<e){ size_t want=(size_t)((e-pos)<CH?(e-pos):CH); if(!read_mem(pos,buf,want)){pos+=want;continue;} for(size_t i=0;i+64<=want;i+=16){ float m[16]; memcpy(m,buf+i,64); int ori=0; if(check_vm(m,&ori)){best=pos+i;bo=ori;goto done;}} pos+=want;} free(buf);} done: fclose(f); g_vm_orient=bo; return best; }
+          static int w2s(float x,float y,float z,const float* m,float* sx,float* sy){ float cx,cy,cw; if(g_vm_orient==0){cx=x*m[0]+y*m[1]+z*m[2]+m[3];cy=x*m[4]+y*m[5]+z*m[6]+m[7];cw=x*m[12]+y*m[13]+z*m[14]+m[15];} else {cx=x*m[0]+y*m[4]+z*m[8]+m[12];cy=x*m[1]+y*m[5]+z*m[9]+m[13];cw=x*m[3]+y*m[7]+z*m[11]+m[15];} if(cw<0.01f) return 0; float nx=cx/cw,ny=cy/cw; *sx=(g_sw/2.0f)*(nx+1.0f); *sy=(g_sh/2.0f)*(1.0f-ny); if(*sx<-200||*sx>g_sw+200||*sy<-200||*sy>g_sh+200) return 0; return 1; }
+          static int send_all(int s,const char* d,size_t l){size_t o=0; while(o<l){ssize_t n=send(s,d+o,l-o,MSG_NOSIGNAL); if(n<=0) return 0; o+=(size_t)n;} return 1;}
+          int main(int argc,char** argv){ if(argc>=3){g_sw=atoi(argv[1]);g_sh=atoi(argv[2]);} FILE* lf=fopen("/data/local/tmp/ffmem.log","w");
+          #define LOG(fmt, ...) do{if(lf){fprintf(lf,fmt "\n",##__VA_ARGS__);fflush(lf);}}while(0)
+          LOG("ffmem v10 %dx%d",g_sw,g_sh); load_off(); while(1){g_pid=find_pid(); if(g_pid) break; sleep(2);} LOG("pid=%d",g_pid); char mp[64]; snprintf(mp,sizeof(mp),"/proc/%d/mem",g_pid); g_mem=open(mp,O_RDWR); if(g_mem<0){LOG("mem open fail %d",errno);return 2;} g_base=find_base(); LOG("base=0x%llx",(unsigned long long)g_base); if(!g_base) return 3; g_vm=res(off_vm); if(!g_vm){ g_vm=scan_vm(); LOG("vm scan=0x%llx ori=%d",(unsigned long long)g_vm,g_vm_orient);} int sock=-1; while(1){ if(sock<0){ sock=socket(AF_INET,SOCK_STREAM,0); if(sock>=0){ struct sockaddr_in a; memset(&a,0,sizeof(a)); a.sin_family=AF_INET; a.sin_port=htons(27100); a.sin_addr.s_addr=inet_addr("127.0.0.1"); if(connect(sock,(struct sockaddr*)&a,sizeof(a))!=0){close(sock);sock=-1;usleep(200000);continue;}} else {usleep(200000);continue;} } load_off(); if(off_vm) g_vm=res(off_vm); float vm[16]; if(!g_vm||!read_mem(g_vm,vm,64)){ g_vm=scan_vm(); if(!g_vm||!read_mem(g_vm,vm,64)){ send_all(sock,"INFO vm_not_found\n",18); usleep(100000); continue; } } char out[65536]; int ol=0; out[ol++]='B'; out[ol++]='\n'; u64 ea=res(off_elist); u64 lp=0; if(off_lplayer){u64 a=res(off_lplayer); read_u64(a,&lp);} if(ea){ u64 arr=0; read_u64(ea,&arr); int cnt=max_entities; if(off_ecount){uint32_t c=0; if(read_u32(res(off_ecount),&c)&&c>0&&c<512) cnt=(int)c;} if(arr){ for(int i=0;i<cnt&&ol<60000;i++){ u64 ent=0; if(!read_u64(arr+(u64)i*entity_step,&ent)) break; if(!ent||ent==lp) continue; if(ent<0x10000||ent>0x7fffffffffffULL) continue; u64 bn=0; if(!read_u64(ent+off_bonearr,&bn)||!bn) continue; float hx,hy,hz; if(!read_f32(bn+off_head,&hx)||!read_f32(bn+off_head+4,&hy)||!read_f32(bn+off_head+8,&hz)) continue; if(!isfinite(hx)||!isfinite(hy)||!isfinite(hz)) continue; if(hx==0&&hy==0&&hz==0) continue; float hp=100; read_f32(ent+off_health,&hp); if(hp<=0.5f||hp>250) continue; float sx,sy; if(!w2s(hx,hy,hz,vm,&sx,&sy)) continue; float dist=sqrtf(hx*hx+hy*hy+hz*hz); ol+=snprintf(out+ol,sizeof(out)-ol,"E %.1f %.1f %.1f %.1f %.1f\n",sx,sy,40.0f,dist,hp); } } } out[ol++]='Z'; out[ol++]='\n'; if(!send_all(sock,out,(size_t)ol)){close(sock);sock=-1;} usleep(16000);} return 0;}
+          EOF
+
+          $NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang \
+            -O2 -Wall -o android/app/src/main/jniLibs/arm64-v8a/libffmem.so android/ffmem.c -lm
+
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.2'
 
@@ -1300,41 +1054,30 @@ jobs:
         working-directory: ./android
         run: gradle assembleDebug --no-daemon
 
-      - name: Rename APK
+      - name: Rename
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/SHADOW-JOKER-AIM-v7.2.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/SHADOW-JOKER-v10-HYBRID.apk
 
-      - name: Upload workflow artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: shadow-joker-aim-v7.2
-          path: release/SHADOW-JOKER-AIM-v7.2.apk
+          name: shadow-joker-v10-hybrid
+          path: release/SHADOW-JOKER-v10-HYBRID.apk
 
-      - name: Create GitHub Release
+      - name: Release
         if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v7.2.${{ github.run_number }}
-          name: "SHADOW JOKER AIM v7.2.${{ github.run_number }} — ACCESSIBILITY FIX"
+          tag_name: v10.0.${{ github.run_number }}
+          name: "SHADOW JOKER AIM v10.0.${{ github.run_number }} — HYBRID"
           body: |
-            # ◢ SHADOW JOKER AIM v7.2 ◣
+            # ◢ SHADOW JOKER v10 HYBRID ◣
             **Create By SHADOW JOKER**
 
-            ### Accessibility Fixes
-            - `notificationTimeout` raised to 1000 (MIUI drops noisy services)
-            - `packageNames="@null"` added to config
-            - `onServiceConnected` wrapped in try/catch
-            - `onAccessibilityEvent` keeps service reference alive
-            - Battery optimization bypass button added
-            - All gesture dispatch wrapped in try/catch
-
-            ### How to fix "malfunctioning" on MIUI
-            1. Install v7.2
-            2. Settings → Accessibility → SHADOW JOKER AIM → turn OFF, then ON
-            3. Tap DISABLE BATTERY OPTIMIZATION in app
-            4. MIUI → Autostart ON, Battery saver → No restrictions
-            5. Re-enable accessibility
-          files: release/SHADOW-JOKER-AIM-v7.2.apk
+            - Root থাকলে: native memory engine (`libffmem.so`) — real entity/view matrix/headshot
+            - Root না থাকলে: auto screen fallback detector (no-root, UI-filtered, headshot drag)
+            - একই APK, অটো মোড সিলেক্ট
+            - Offsets: `/data/local/tmp/shadow_offsets.ini`
+          files: release/SHADOW-JOKER-v10-HYBRID.apk
           draft: false
           prerelease: false
