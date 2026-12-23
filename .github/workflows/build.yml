@@ -21,12 +21,27 @@ jobs:
 
       - name: SDK + NDK
         run: |
-          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
-          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
-          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "ndk;25.2.9519653" > /dev/null
-          echo "NDK_HOME=/usr/local/lib/android/sdk/ndk/25.2.9519653" >> $GITHUB_ENV
+          SDKMANAGER="/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            mkdir -p $HOME/android-sdk/cmdline-tools
+            cd $HOME/android-sdk/cmdline-tools
+            curl -sLo cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q cmdline.zip
+            mv cmdline-tools latest
+            SDKMANAGER="$HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager"
+            echo "ANDROID_HOME=$HOME/android-sdk" >> $GITHUB_ENV
+            echo "ANDROID_SDK_ROOT=$HOME/android-sdk" >> $GITHUB_ENV
+            echo "$HOME/android-sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          else
+            echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+            echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+            echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "ndk;25.2.9519653" > /dev/null
+          NDK_DIR=$(ls -d /usr/local/lib/android/sdk/ndk/25.2.9519653 $HOME/android-sdk/ndk/25.2.9519653 2>/dev/null | head -n1)
+          echo "NDK_HOME=$NDK_DIR" >> $GITHUB_ENV
+          echo "NDK resolved: $NDK_DIR"
 
       - name: Generate project v10 HYBRID
         run: |
@@ -1006,7 +1021,6 @@ jobs:
           }
           EOF
 
-          # Native engine (same as v9, included in same APK)
           cat > android/ffmem.c << 'EOF'
           #include <stdio.h>
           #include <stdlib.h>
@@ -1043,6 +1057,7 @@ jobs:
           LOG("ffmem v10 %dx%d",g_sw,g_sh); load_off(); while(1){g_pid=find_pid(); if(g_pid) break; sleep(2);} LOG("pid=%d",g_pid); char mp[64]; snprintf(mp,sizeof(mp),"/proc/%d/mem",g_pid); g_mem=open(mp,O_RDWR); if(g_mem<0){LOG("mem open fail %d",errno);return 2;} g_base=find_base(); LOG("base=0x%llx",(unsigned long long)g_base); if(!g_base) return 3; g_vm=res(off_vm); if(!g_vm){ g_vm=scan_vm(); LOG("vm scan=0x%llx ori=%d",(unsigned long long)g_vm,g_vm_orient);} int sock=-1; while(1){ if(sock<0){ sock=socket(AF_INET,SOCK_STREAM,0); if(sock>=0){ struct sockaddr_in a; memset(&a,0,sizeof(a)); a.sin_family=AF_INET; a.sin_port=htons(27100); a.sin_addr.s_addr=inet_addr("127.0.0.1"); if(connect(sock,(struct sockaddr*)&a,sizeof(a))!=0){close(sock);sock=-1;usleep(200000);continue;}} else {usleep(200000);continue;} } load_off(); if(off_vm) g_vm=res(off_vm); float vm[16]; if(!g_vm||!read_mem(g_vm,vm,64)){ g_vm=scan_vm(); if(!g_vm||!read_mem(g_vm,vm,64)){ send_all(sock,"INFO vm_not_found\n",18); usleep(100000); continue; } } char out[65536]; int ol=0; out[ol++]='B'; out[ol++]='\n'; u64 ea=res(off_elist); u64 lp=0; if(off_lplayer){u64 a=res(off_lplayer); read_u64(a,&lp);} if(ea){ u64 arr=0; read_u64(ea,&arr); int cnt=max_entities; if(off_ecount){uint32_t c=0; if(read_u32(res(off_ecount),&c)&&c>0&&c<512) cnt=(int)c;} if(arr){ for(int i=0;i<cnt&&ol<60000;i++){ u64 ent=0; if(!read_u64(arr+(u64)i*entity_step,&ent)) break; if(!ent||ent==lp) continue; if(ent<0x10000||ent>0x7fffffffffffULL) continue; u64 bn=0; if(!read_u64(ent+off_bonearr,&bn)||!bn) continue; float hx,hy,hz; if(!read_f32(bn+off_head,&hx)||!read_f32(bn+off_head+4,&hy)||!read_f32(bn+off_head+8,&hz)) continue; if(!isfinite(hx)||!isfinite(hy)||!isfinite(hz)) continue; if(hx==0&&hy==0&&hz==0) continue; float hp=100; read_f32(ent+off_health,&hp); if(hp<=0.5f||hp>250) continue; float sx,sy; if(!w2s(hx,hy,hz,vm,&sx,&sy)) continue; float dist=sqrtf(hx*hx+hy*hy+hz*hz); ol+=snprintf(out+ol,sizeof(out)-ol,"E %.1f %.1f %.1f %.1f %.1f\n",sx,sy,40.0f,dist,hp); } } } out[ol++]='Z'; out[ol++]='\n'; if(!send_all(sock,out,(size_t)ol)){close(sock);sock=-1;} usleep(16000);} return 0;}
           EOF
 
+          echo "Compiling native engine..."
           $NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang \
             -O2 -Wall -o android/app/src/main/jniLibs/arm64-v8a/libffmem.so android/ffmem.c -lm
 
