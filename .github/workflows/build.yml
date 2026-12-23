@@ -37,7 +37,7 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-      - name: Generate v16 (TFLite body-to-head + Shizuku + In-App Update)
+      - name: Generate v17 (TFLite VPS + Shizuku fixed)
         run: |
           rm -rf android
           mkdir -p android/app/src/main/java/com/dotbhai/ffaim
@@ -80,7 +80,7 @@ jobs:
                   minSdk 26
                   targetSdk 34
                   versionCode 17
-                  versionName "16.0"
+                  versionName "17.0"
               }
               buildTypes { release { minifyEnabled false } }
               compileOptions {
@@ -243,14 +243,14 @@ jobs:
                       android:fontFamily="monospace" android:letterSpacing="0.15" />
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                       android:gravity="center" android:layout_marginTop="4dp"
-                      android:text="v16.0 // BODY-TO-HEAD + UPDATE"
+                      android:text="v17.0 // CUSTOM TFLITE + SHIZUKU"
                       android:textColor="#8A94A6" android:textSize="11sp" android:fontFamily="monospace" />
 
                   <TextView android:id="@+id/tvTerminal" android:layout_width="match_parent" android:layout_height="wrap_content"
                       android:layout_marginTop="10dp" android:padding="10dp" android:background="@drawable/bg_panel"
                       android:textColor="#00FF88" android:textSize="11sp" android:fontFamily="monospace"
                       android:lineSpacingExtra="3dp"
-                      android:text="> loading TFLite model...\n> checking update..." />
+                      android:text="> booting AI engine...\n> checking VPS model..." />
 
                   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                       android:layout_marginTop="12dp" android:orientation="vertical"
@@ -260,7 +260,7 @@ jobs:
                           android:textSize="12sp" android:fontFamily="monospace" />
                       <Switch android:id="@+id/switchTflite" android:layout_width="match_parent"
                           android:layout_height="wrap_content" android:layout_marginTop="6dp"
-                          android:text="TFLite Person Body-to-Head" android:textColor="#FFFFFF"
+                          android:text="TFLite Custom Head Model" android:textColor="#FFFFFF"
                           android:fontFamily="monospace" android:checked="true" />
                       <Switch android:id="@+id/switchAutoAim" android:layout_width="match_parent"
                           android:layout_height="wrap_content" android:text="Auto Headshot Drag"
@@ -344,7 +344,8 @@ jobs:
               public static boolean shizukuSens = false;
               public static String vpsUrl = "https://ff-panel-backend.onrender.com";
               public static String apiKey = "shadow-joker-key-2026";
-              public static String currentVersion = "16.0";
+              public static String currentVersion = "17.0";
+              public static String modelUrl = "/models/ff_head.tflite";
           }
           EOF
 
@@ -500,12 +501,17 @@ jobs:
 
           cat > android/app/src/main/java/com/dotbhai/ffaim/TfliteDetector.java << 'EOF'
           package com.dotbhai.ffaim;
+
           import android.content.Context;
           import android.graphics.Bitmap;
           import org.tensorflow.lite.DataType;
           import org.tensorflow.lite.Interpreter;
+          import java.io.File;
           import java.io.FileInputStream;
+          import java.io.FileOutputStream;
           import java.io.InputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
           import java.nio.ByteBuffer;
           import java.nio.ByteOrder;
           import java.nio.MappedByteBuffer;
@@ -522,20 +528,33 @@ jobs:
                       this.x = x; this.y = y; this.size = size; this.dist = dist; this.hp = hp;
                   }
               }
+
               private Interpreter interp;
               private boolean isFloat = false;
-              private int inW = 300, inH = 300;
+              private boolean isYolo = false;
+              private boolean isPersonSSD = false;
+              private int inW = 320, inH = 320;
               private boolean ready = false;
 
-              public TfliteDetector(Context ctx, String asset) {
+              public static File ensureModel(Context ctx, String url, String fileName) {
                   try {
-                      InputStream is = ctx.getAssets().open(asset);
-                      java.io.File f = new java.io.File(ctx.getCacheDir(), asset);
-                      java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+                      File f = new File(ctx.getCacheDir(), fileName);
+                      if (f.exists() && f.length() > 10000) return f;
+                      HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                      c.setConnectTimeout(15000); c.setReadTimeout(30000);
+                      if (c.getResponseCode() != 200) return null;
+                      InputStream is = c.getInputStream();
+                      FileOutputStream fo = new FileOutputStream(f);
                       byte[] buf = new byte[8192]; int n;
                       while ((n = is.read(buf)) > 0) fo.write(buf, 0, n);
                       fo.close(); is.close();
-                      FileInputStream fis = new FileInputStream(f);
+                      return f.length() > 10000 ? f : null;
+                  } catch (Throwable t) { return null; }
+              }
+
+              public TfliteDetector(Context ctx, File modelFile) {
+                  try {
+                      FileInputStream fis = new FileInputStream(modelFile);
                       FileChannel ch = fis.getChannel();
                       MappedByteBuffer mb = ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size());
                       fis.close(); ch.close();
@@ -543,10 +562,15 @@ jobs:
                       int[] shape = interp.getInputTensor(0).shape();
                       inH = shape[1]; inW = shape[2];
                       isFloat = interp.getInputTensor(0).dataType() == DataType.FLOAT32;
-                      ready = interp.getOutputTensorCount() >= 4;
+                      int outCount = interp.getOutputTensorCount();
+                      if (outCount == 1) isYolo = true;
+                      else if (outCount >= 4) isPersonSSD = true;
+                      ready = true;
                   } catch (Throwable t) { ready = false; }
               }
+
               public boolean isReady() { return ready; }
+              public boolean isYolo() { return isYolo; }
 
               public List<Head> detect(Bitmap frame, int screenW, int screenH, float minScore) {
                   List<Head> out = new ArrayList<>();
@@ -560,9 +584,9 @@ jobs:
                       if (isFloat) {
                           input = ByteBuffer.allocateDirect(inW * inH * 3 * 4).order(ByteOrder.nativeOrder());
                           for (int c : px) {
-                              input.putFloat(((c >> 16 & 0xFF) - 127.5f) / 127.5f);
-                              input.putFloat(((c >> 8 & 0xFF) - 127.5f) / 127.5f);
-                              input.putFloat(((c & 0xFF) - 127.5f) / 127.5f);
+                              input.putFloat(((c >> 16 & 0xFF) / 255f));
+                              input.putFloat(((c >> 8 & 0xFF) / 255f));
+                              input.putFloat(((c & 0xFF) / 255f));
                           }
                       } else {
                           input = ByteBuffer.allocateDirect(inW * inH * 3).order(ByteOrder.nativeOrder());
@@ -573,35 +597,90 @@ jobs:
                           }
                       }
                       input.rewind();
-                      float[][][] boxes = new float[1][10][4];
-                      float[][] classes = new float[1][10];
-                      float[][] scores = new float[1][10];
-                      float[] num = new float[1];
-                      Map<Integer, Object> outs = new HashMap<>();
-                      outs.put(0, boxes); outs.put(1, classes); outs.put(2, scores); outs.put(3, num);
-                      interp.runForMultipleInputsOutputs(new Object[]{input}, outs);
-                      int cnt = (int) num[0];
-                      if (cnt <= 0) return out;
                       float fw = frame.getWidth(), fh = frame.getHeight();
                       float sxScale = screenW / fw, syScale = screenH / fh;
-                      for (int i = 0; i < Math.min(cnt, 10); i++) {
-                          int cls = (int) classes[0][i];
-                          float sc = scores[0][i];
-                          if (cls != 0 || sc < minScore) continue;
-                          float top = boxes[0][i][0], left = boxes[0][i][1];
-                          float bottom = boxes[0][i][2], right = boxes[0][i][3];
-                          float bx = left * fw, by = top * fh;
-                          float bw = (right - left) * fw, bh = (bottom - top) * fh;
-                          if (bw <= 4 || bh <= 4) continue;
-                          float centerX = (bx + bw / 2f) * sxScale;
-                          float topY = by * syScale;
-                          float bodyH = bh * syScale;
-                          // body-to-head: head at top-center ~18% of body height, width 45% body
-                          float headX = centerX;
-                          float headY = topY + bodyH * 0.12f;
-                          float headSize = Math.max(24f, Math.min(90f, bw * sxScale * 0.45f));
-                          float dist = Math.max(5f, 350f / Math.max(10f, bodyH * 0.4f));
-                          out.add(new Head(headX, headY, headSize, dist, 100));
+
+                      if (isYolo) {
+                          int[] oshape = interp.getOutputTensor(0).shape();
+                          boolean channelsFirst = oshape.length == 3 && oshape[1] < oshape[2];
+                          int dim1 = oshape[1], dim2 = oshape[2];
+                          float[][][] outArr = new float[1][dim1][dim2];
+                          interp.run(input, outArr);
+                          int numBoxes = channelsFirst ? dim2 : dim1;
+                          int numChannels = channelsFirst ? dim1 : dim2;
+                          List<float[]> cands = new ArrayList<>();
+                          for (int i = 0; i < numBoxes; i++) {
+                              float cx, cy, w, h, conf;
+                              if (channelsFirst) {
+                                  cx = outArr[0][0][i]; cy = outArr[0][1][i];
+                                  w = outArr[0][2][i]; h = outArr[0][3][i];
+                                  float maxCls = outArr[0][4][i];
+                                  for (int c = 5; c < numChannels; c++) maxCls = Math.max(maxCls, outArr[0][c][i]);
+                                  conf = maxCls;
+                              } else {
+                                  cx = outArr[0][i][0]; cy = outArr[0][i][1];
+                                  w = outArr[0][i][2]; h = outArr[0][i][3];
+                                  float maxCls = outArr[0][i][4];
+                                  for (int c = 5; c < numChannels; c++) maxCls = Math.max(maxCls, outArr[0][i][c]);
+                                  conf = maxCls;
+                              }
+                              if (conf < minScore || w <= 2 || h <= 2) continue;
+                              cands.add(new float[]{cx, cy, w, h, conf});
+                              if (cands.size() > 200) break;
+                          }
+                          cands.sort((a, b) -> Float.compare(b[4], a[4]));
+                          List<float[]> kept = new ArrayList<>();
+                          for (float[] c : cands) {
+                              boolean ok = true;
+                              for (float[] k : kept) {
+                                  float ix1 = Math.max(c[0]-c[2]/2, k[0]-k[2]/2);
+                                  float iy1 = Math.max(c[1]-c[3]/2, k[1]-k[3]/2);
+                                  float ix2 = Math.min(c[0]+c[2]/2, k[0]+k[2]/2);
+                                  float iy2 = Math.min(c[1]+c[3]/2, k[1]+k[3]/2);
+                                  float iw = Math.max(0, ix2-ix1), ih = Math.max(0, iy2-iy1);
+                                  float inter = iw*ih;
+                                  float uni = c[2]*c[3] + k[2]*k[3] - inter;
+                                  if (uni > 0 && inter/uni > 0.45f) { ok = false; break; }
+                              }
+                              if (ok) kept.add(c);
+                              if (kept.size() >= 10) break;
+                          }
+                          float scaleX = fw / (float) inW * sxScale;
+                          float scaleY = fh / (float) inH * syScale;
+                          for (float[] k : kept) {
+                              float headX = k[0] * scaleX;
+                              float headY = k[1] * scaleY;
+                              float size = Math.max(24f, Math.min(100f, Math.max(k[2], k[3]) * 0.6f * scaleX));
+                              float dist = 300f / Math.max(10f, Math.max(k[2], k[3]));
+                              out.add(new Head(headX, headY, size, dist, 100));
+                          }
+                      } else if (isPersonSSD) {
+                          float[][][] boxes = new float[1][10][4];
+                          float[][] classes = new float[1][10];
+                          float[][] scores = new float[1][10];
+                          float[] num = new float[1];
+                          Map<Integer, Object> outs = new HashMap<>();
+                          outs.put(0, boxes); outs.put(1, classes); outs.put(2, scores); outs.put(3, num);
+                          interp.runForMultipleInputsOutputs(new Object[]{input}, outs);
+                          int cnt = (int) num[0];
+                          for (int i = 0; i < Math.min(cnt, 10); i++) {
+                              int cls = (int) classes[0][i];
+                              float sc = scores[0][i];
+                              if (cls != 0 || sc < minScore) continue;
+                              float top = boxes[0][i][0], left = boxes[0][i][1];
+                              float bottom = boxes[0][i][2], right = boxes[0][i][3];
+                              float bx = left * fw, by = top * fh;
+                              float bw = (right - left) * fw, bh = (bottom - top) * fh;
+                              if (bw <= 4 || bh <= 4) continue;
+                              float centerX = (bx + bw / 2f) * sxScale;
+                              float topY = by * syScale;
+                              float bodyH = bh * syScale;
+                              float headX = centerX;
+                              float headY = topY + bodyH * 0.12f;
+                              float headSize = Math.max(24f, Math.min(90f, bw * sxScale * 0.45f));
+                              float dist = Math.max(5f, 350f / Math.max(10f, bodyH * 0.4f));
+                              out.add(new Head(headX, headY, headSize, dist, 100));
+                          }
                       }
                   } catch (Throwable ignored) {}
                   return out;
@@ -641,7 +720,9 @@ jobs:
           import android.view.WindowManager;
           import android.widget.FrameLayout;
           import android.widget.TextView;
+          import java.io.File;
           import java.nio.ByteBuffer;
+          import java.util.ArrayList;
           import java.util.Collections;
           import java.util.List;
 
@@ -686,8 +767,20 @@ jobs:
                       bgHandler = new Handler(bgThread.getLooper());
                       if (!Settings.canDrawOverlays(this)) { stopSelf(); return; }
                       showOverlay();
-                      tflite = new TfliteDetector(this, "ssd_mobilenet.tflite");
-                      status = tflite.isReady() ? "TFLite AI ready" : "TFLite missing -> color fallback";
+                      File custom = new File(getCacheDir(), "ff_head.tflite");
+                      if (custom.exists() && custom.length() > 10000) {
+                          tflite = new TfliteDetector(this, custom);
+                          status = tflite.isReady() ? "CUSTOM YOLO HEAD MODEL READY" : "custom load fail";
+                      } else {
+                          File ssd = new File(getCacheDir(), "ssd_mobilenet.tflite");
+                          if (ssd.exists() && ssd.length() > 10000) {
+                              tflite = new TfliteDetector(this, ssd);
+                              status = tflite.isReady() ? "SSD fallback ready" : "ssd load fail";
+                          } else {
+                              tflite = null;
+                              status = "no model -> color fallback";
+                          }
+                      }
                       startScreenCapture();
                   } catch (Throwable t) { status = "svc err: " + t.getMessage(); stopSelf(); }
               }
@@ -702,7 +795,7 @@ jobs:
               private Notification notif() {
                   Notification.Builder b = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                           ? new Notification.Builder(this, "ff_aim") : new Notification.Builder(this);
-                  return b.setContentTitle("SHADOW JOKER v16").setContentText("AI body-to-head engine").setSmallIcon(android.R.drawable.ic_menu_compass).build();
+                  return b.setContentTitle("SHADOW JOKER v17").setContentText("custom TFLite head engine").setSmallIcon(android.R.drawable.ic_menu_compass).build();
               }
 
               private void startScreenCapture() {
@@ -733,16 +826,14 @@ jobs:
                                   th = tflite.detect(bmp, screenW, screenH, 0.40f);
                               }
                               List<HeadDetector.Head> ch = null;
-                              if (th == null || th.isEmpty()) {
-                                  ch = HeadDetector.detect(bmp, 70, screenW, screenH);
-                              }
+                              if (th == null || th.isEmpty()) ch = HeadDetector.detect(bmp, 70, screenW, screenH);
                               bmp.recycle();
                               final List<TfliteDetector.Head> fth = th;
                               final List<HeadDetector.Head> fch = ch;
                               mainHandler.post(() -> {
                                   if (!running) return;
                                   if (fth != null && !fth.isEmpty()) {
-                                      java.util.List<HeadDetector.Head> conv = new java.util.ArrayList<>();
+                                      List<HeadDetector.Head> conv = new ArrayList<>();
                                       for (TfliteDetector.Head h : fth)
                                           conv.add(new HeadDetector.Head(h.x, h.y, h.size, h.dist, h.hp));
                                       if (espView != null) espView.setHeads(conv);
@@ -925,7 +1016,7 @@ jobs:
                               canvas.drawText((int)h.dist + "m", h.x - s, h.y + s + 24, textPaint);
                           }
                       }
-                      canvas.drawText("SHADOW JOKER v16 // " + fps + " FPS", 26, 44, hudPaint);
+                      canvas.drawText("SHADOW JOKER v17 // " + fps + " FPS", 26, 44, hudPaint);
                       canvas.drawText("TARGETS: " + enemyCount + "  FOV: " + Config.fov, 26, 74, hudPaint);
                       String st = (status != null) ? status.get() : "";
                       if (st != null && st.length() > 46) st = st.substring(0, 46);
@@ -959,7 +1050,6 @@ jobs:
           import android.os.Build;
           import android.os.Bundle;
           import android.provider.Settings;
-          import android.widget.Button;
           import android.widget.SeekBar;
           import android.widget.Switch;
           import android.widget.TextView;
@@ -1022,7 +1112,7 @@ jobs:
 
                   findViewById(R.id.btnShizuku).setOnClickListener(v -> {
                       try {
-                          if (Shizuku.isRemoteServiceAlive()) {
+                          if (Shizuku.pingBinder()) {
                               if (Shizuku.checkSelfPermission() != 0) Shizuku.requestPermission(REQ_SHIZUKU);
                               else tvTerminal.setText("> Shizuku already granted");
                           } else {
@@ -1072,15 +1162,23 @@ jobs:
                       finish();
                   });
 
-                  // auto version check on launch
+                  // auto download custom model + version check
+                  new Thread(() -> {
+                      String modelUrl = Config.vpsUrl + Config.modelUrl;
+                      java.io.File mf = TfliteDetector.ensureModel(this, modelUrl, "ff_head.tflite");
+                      runOnUiThread(() -> tvTerminal.setText(
+                          mf != null ? "> custom head model downloaded (" + (mf.length()/1024) + " KB)"
+                                     : "> model not on VPS, SSD fallback"));
+                  }).start();
+
                   VpsSync.get(Config.vpsUrl + "/api/version", null, (ok, body) -> {
-                      if (ok) tvTerminal.setText("> update server reachable\n> " + body);
+                      if (ok) tvTerminal.setText("> VPS reachable\n> " + body);
                   });
               }
 
               private void applyShizukuSens(TextView tv) {
                   try {
-                      if (!Shizuku.isRemoteServiceAlive() || Shizuku.checkSelfPermission() != 0) {
+                      if (!Shizuku.pingBinder() || Shizuku.checkSelfPermission() != 0) {
                           tv.setText("> Shizuku permission নেই — sensitivity apply হয়নি");
                           return;
                       }
@@ -1088,10 +1186,17 @@ jobs:
                       java.io.File f = new java.io.File(getExternalFilesDir(null), "localConfig.json");
                       java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
                       fo.write(json.getBytes()); fo.close();
+
                       String cmd = "cp " + f.getAbsolutePath() + " /sdcard/Android/data/com.dts.freefireth/files/localConfig.json 2>/dev/null; "
                               + "cp " + f.getAbsolutePath() + " /sdcard/Android/data/com.dts.freefiremax/files/localConfig.json 2>/dev/null; "
                               + "echo done";
-                      Process p = Shizuku.newProcess(new String[]{"sh", "-c", cmd}, null, null);
+
+                      Class<?> clazz = Class.forName("rikka.shizuku.Shizuku");
+                      java.lang.reflect.Method method = clazz.getDeclaredMethod("newProcess",
+                              String[].class, String[].class, String.class);
+                      method.setAccessible(true);
+                      Process p = (Process) method.invoke(null, new String[]{"sh", "-c", cmd}, null, null);
+
                       java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()));
                       String out = r.readLine();
                       tv.setText("> Shizuku sens applied: " + out);
@@ -1116,16 +1221,12 @@ jobs:
                       Toast.makeText(this, "Screen capture granted", Toast.LENGTH_SHORT).show();
                   }
               }
-              @Override protected void onDestroy() {
-                  Shizuku.removeRequestPermissionResultListener((requestCode, grantResult) -> {});
-                  super.onDestroy();
-              }
           }
           EOF
 
-          echo "Downloading SSD MobileNet TFLite model..."
+          echo "Downloading SSD fallback model..."
           curl -L --fail -o android/app/src/main/assets/ssd_mobilenet.tflite \
-            "https://storage.googleapis.com/download.tensorflow.org/models/tflite/task_library/object_detection/android/lite-model_ssd_mobilenet_v1_1_metadata_1.tflite" || echo "model download failed - fallback color detector will run"
+            "https://storage.googleapis.com/download.tensorflow.org/models/tflite/task_library/object_detection/android/lite-model_ssd_mobilenet_v1_1_metadata_1.tflite" || true
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -1138,27 +1239,27 @@ jobs:
       - name: Rename
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/SHADOW-JOKER-AI-v16.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/SHADOW-JOKER-AI-v17.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: shadow-joker-ai-v16
-          path: release/SHADOW-JOKER-AI-v16.apk
+          name: shadow-joker-ai-v17
+          path: release/SHADOW-JOKER-AI-v17.apk
 
       - name: Release
         if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v16.0.${{ github.run_number }}
-          name: "SHADOW JOKER AI v16.0.${{ github.run_number }} — TFLITE + UPDATE"
+          tag_name: v17.0.${{ github.run_number }}
+          name: "SHADOW JOKER AI v17.0.${{ github.run_number }} — CUSTOM TFLITE"
           body: |
-            # ◢ SHADOW JOKER AI v16 ◣
+            # ◢ SHADOW JOKER AI v17 ◣
             **Create By SHADOW JOKER**
-            - TFLite person body-to-head detection (AI)
-            - Color fallback if model unavailable
-            - Shizuku sensitivity config (no root)
-            - Accessibility auto aim / fire
-            - In-app update check (VPS /api/version)
-          files: release/SHADOW-JOKER-AI-v16.apk
+            - Custom YOLOv8 head TFLite auto-download from VPS
+            - SSD fallback + color fallback
+            - Shizuku fixed (pingBinder + reflection newProcess)
+            - In-app update check
+            - Body-to-head inference for custom model
+          files: release/SHADOW-JOKER-AI-v17.apk
           draft: false
           prerelease: false
