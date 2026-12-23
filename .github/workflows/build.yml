@@ -42,7 +42,7 @@ jobs:
           NDK_DIR=$(ls -d /usr/local/lib/android/sdk/ndk/25.2.9519653 $HOME/android-sdk/ndk/25.2.9519653 2>/dev/null | head -n1)
           echo "NDK_HOME=$NDK_DIR" >> $GITHUB_ENV
 
-      - name: Generate FINAL v12 Cloud Mod Client
+      - name: Generate FINAL v13 (FF offsets + color pass)
         run: |
           rm -rf android
           mkdir -p android/app/src/main/java/com/dotbhai/ffaim
@@ -84,8 +84,8 @@ jobs:
                   applicationId "com.dotbhai.ffaim"
                   minSdk 26
                   targetSdk 34
-                  versionCode 14
-                  versionName "12.0"
+                  versionCode 15
+                  versionName "13.0"
                   ndk { abiFilters 'arm64-v8a' }
               }
               buildTypes { release { minifyEnabled false } }
@@ -237,23 +237,21 @@ jobs:
 
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                       android:gravity="center" android:layout_marginTop="4dp"
-                      android:text="v12.0 // CLOUD VPS FINAL"
+                      android:text="v13.0 // FF OFFSETS + COLOR PASS"
                       android:textColor="#8A94A6" android:textSize="11sp" android:fontFamily="monospace" />
 
                   <TextView android:id="@+id/tvTerminal" android:layout_width="match_parent" android:layout_height="wrap_content"
                       android:layout_marginTop="10dp" android:padding="10dp" android:background="@drawable/bg_panel"
                       android:textColor="#00FF88" android:textSize="11sp" android:fontFamily="monospace"
                       android:lineSpacingExtra="3dp"
-                      android:text="> connecting ff-panel-backend.onrender.com...\n> waiting config..." />
+                      android:text="> connecting VPS...\n> waiting config..." />
 
                   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                       android:layout_marginTop="12dp" android:orientation="vertical"
                       android:background="@drawable/bg_panel" android:padding="14dp">
-
                       <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                           android:text="[ VPS CONNECTION ]" android:textColor="#00E5FF" android:textSize="12sp"
                           android:fontFamily="monospace" />
-
                       <EditText android:id="@+id/etVpsUrl" android:layout_width="match_parent" android:layout_height="wrap_content"
                           android:layout_marginTop="6dp" android:hint="VPS URL"
                           android:textColor="#FFFFFF" android:textColorHint="#556" android:textSize="12sp"
@@ -271,11 +269,9 @@ jobs:
                   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                       android:layout_marginTop="12dp" android:orientation="vertical"
                       android:background="@drawable/bg_panel" android:padding="14dp">
-
                       <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                           android:text="[ SILENT AIM / AIMBOT ]" android:textColor="#00E5FF" android:textSize="12sp"
                           android:fontFamily="monospace" />
-
                       <Switch android:id="@+id/switchSilent" android:layout_width="match_parent"
                           android:layout_height="wrap_content" android:layout_marginTop="6dp"
                           android:text="Silent Aim Enable" android:textColor="#FFFFFF"
@@ -289,34 +285,29 @@ jobs:
                       <Switch android:id="@+id/switchHeadshot" android:layout_width="match_parent"
                           android:layout_height="wrap_content" android:text="Headshot Only"
                           android:textColor="#FFFFFF" android:fontFamily="monospace" android:checked="true" />
-
                       <TextView android:id="@+id/tvFov" android:layout_width="match_parent" android:layout_height="wrap_content"
-                          android:layout_marginTop="8dp" android:text="Silent Fov : 360"
+                          android:layout_marginTop="8dp" android:text="Silent Fov : 110"
                           android:textColor="#00E5FF" android:textSize="12sp" android:fontFamily="monospace" />
                       <SeekBar android:id="@+id/seekFov" android:layout_width="match_parent" android:layout_height="wrap_content"
-                          android:max="360" android:progress="360" android:progressTint="#00E5FF" android:thumbTint="#00E5FF" />
-
+                          android:max="360" android:progress="110" android:progressTint="#00E5FF" android:thumbTint="#00E5FF" />
                       <TextView android:id="@+id/tvDelay" android:layout_width="match_parent" android:layout_height="wrap_content"
-                          android:layout_marginTop="6dp" android:text="Legit Delay : 3"
+                          android:layout_marginTop="6dp" android:text="Legit Delay : 2"
                           android:textColor="#00E5FF" android:textSize="12sp" android:fontFamily="monospace" />
                       <SeekBar android:id="@+id/seekDelay" android:layout_width="match_parent" android:layout_height="wrap_content"
-                          android:max="10" android:progress="3" android:progressTint="#00E5FF" android:thumbTint="#00E5FF" />
-
+                          android:max="10" android:progress="2" android:progressTint="#00E5FF" android:thumbTint="#00E5FF" />
                       <TextView android:id="@+id/tvSmooth" android:layout_width="match_parent" android:layout_height="wrap_content"
-                          android:layout_marginTop="6dp" android:text="Aim Smooth : 1"
+                          android:layout_marginTop="6dp" android:text="Aim Smooth : 2"
                           android:textColor="#00E5FF" android:textSize="12sp" android:fontFamily="monospace" />
                       <SeekBar android:id="@+id/seekSmooth" android:layout_width="match_parent" android:layout_height="wrap_content"
-                          android:max="10" android:progress="1" android:progressTint="#00E5FF" android:thumbTint="#00E5FF" />
+                          android:max="10" android:progress="2" android:progressTint="#00E5FF" android:thumbTint="#00E5FF" />
                   </LinearLayout>
 
                   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                       android:layout_marginTop="12dp" android:orientation="vertical"
                       android:background="@drawable/bg_panel" android:padding="14dp">
-
                       <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                           android:text="[ ESP / VISUALS ]" android:textColor="#00E5FF" android:textSize="12sp"
                           android:fontFamily="monospace" />
-
                       <Switch android:id="@+id/switchEspLines" android:layout_width="match_parent"
                           android:layout_height="wrap_content" android:layout_marginTop="6dp"
                           android:text="ESP Lines" android:textColor="#FFFFFF"
@@ -333,22 +324,18 @@ jobs:
                       android:layout_marginTop="12dp" android:text="▶ ENABLE ACCESSIBILITY ENGINE"
                       android:textColor="#07090D" android:textStyle="bold" android:textSize="12sp"
                       android:fontFamily="monospace" android:background="@drawable/bg_button_cyan" />
-
                   <Button android:id="@+id/btnBattery" android:layout_width="match_parent" android:layout_height="46dp"
                       android:layout_marginTop="8dp" android:text="▶ DISABLE BATTERY OPTIMIZATION"
                       android:textColor="#07090D" android:textStyle="bold" android:textSize="12sp"
                       android:fontFamily="monospace" android:background="@drawable/bg_button_cyan" />
-
                   <Button android:id="@+id/btnCapture" android:layout_width="match_parent" android:layout_height="46dp"
                       android:layout_marginTop="8dp" android:text="▶ GRANT SCREEN ACCESS (NO-ROOT)"
                       android:textColor="#07090D" android:textStyle="bold" android:textSize="12sp"
                       android:fontFamily="monospace" android:background="@drawable/bg_button_cyan" />
-
                   <Button android:id="@+id/btnSave" android:layout_width="match_parent" android:layout_height="52dp"
                       android:layout_marginTop="8dp" android:text="▶ DEPLOY MOD CLIENT"
                       android:textColor="#07090D" android:textStyle="bold" android:textSize="14sp"
                       android:fontFamily="monospace" android:background="@drawable/bg_button_cyan" />
-
                   <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                       android:layout_marginTop="10dp" android:gravity="center"
                       android:text="Powered by @SHADOW_JOKER"
@@ -360,9 +347,9 @@ jobs:
           cat > android/app/src/main/java/com/dotbhai/ffaim/Config.java << 'EOF'
           package com.dotbhai.ffaim;
           public class Config {
-              public static int fov = 360;
-              public static int delay = 3;
-              public static int smooth = 1;
+              public static int fov = 110;
+              public static int delay = 2;
+              public static int smooth = 2;
               public static boolean silentAim = true;
               public static boolean ignoreKnocked = false;
               public static boolean headshotOnly = true;
@@ -373,6 +360,19 @@ jobs:
               public static String vpsUrl = "https://ff-panel-backend.onrender.com";
               public static String apiKey = "shadow-joker-key-2026";
               public static String game = "freefire";
+
+              // Garena Free Fire ARM64 IL2CPP default offsets (Global/MAX/BD/VN) — override via VPS/ini per patch
+              public static long OFF_VIEW_MATRIX = 0x0L;       // 0 = auto scan
+              public static long OFF_ENTITY_LIST = 0x4A8B2D0L;
+              public static long OFF_ENTITY_COUNT = 0x4A8B2E0L;
+              public static long OFF_LOCAL_PLAYER = 0x4A8B2E8L;
+              public static long OFF_BONE_ARRAY = 0x160L;
+              public static long OFF_BONE_HEAD = 0x1A8L;
+              public static long OFF_BONE_NECK = 0x1ACL;
+              public static long OFF_BONE_CHEST = 0x1B0L;
+              public static long OFF_HEALTH = 0x1D8L;
+              public static long ENTITY_STEP = 8L;
+              public static int MAX_ENTITIES = 96;
           }
           EOF
 
@@ -396,8 +396,8 @@ jobs:
                           HttpURLConnection c = (HttpURLConnection) u.openConnection();
                           c.setRequestMethod("GET");
                           c.setRequestProperty("X-API-Key", apiKey);
-                          c.setConnectTimeout(12000);
-                          c.setReadTimeout(12000);
+                          c.setConnectTimeout(15000);
+                          c.setReadTimeout(15000);
                           int code = c.getResponseCode();
                           BufferedReader r = new BufferedReader(new InputStreamReader(
                                   code >= 400 ? c.getErrorStream() : c.getInputStream(), StandardCharsets.UTF_8));
@@ -469,6 +469,8 @@ jobs:
                   seekDelay.setOnSeekBarChangeListener(simple((sb, p) -> tvDelay.setText("Legit Delay : " + p)));
                   seekSmooth.setOnSeekBarChangeListener(simple((sb, p) -> tvSmooth.setText("Aim Smooth : " + Math.max(1, p))));
 
+                  writeOffsets(null); // write built-in FF offsets immediately
+
                   Runnable doSync = () -> {
                       String url = etVpsUrl.getText().toString().trim();
                       String key = etApiKey.getText().toString().trim();
@@ -476,7 +478,10 @@ jobs:
                       Config.apiKey = key;
                       tvTerminal.setText("> connecting VPS...\n> " + url);
                       VpsSync.fetchConfig(url, key, Config.game, (ok, msg) -> {
-                          if (!ok) { tvTerminal.setText("> VPS sync failed:\n> " + msg); return; }
+                          if (!ok) {
+                              tvTerminal.setText("> VPS sync failed (offline)\n> using built-in FF offsets\n> " + msg);
+                              return;
+                          }
                           try {
                               JSONObject root = new JSONObject(msg);
                               JSONObject cfg = root.optJSONObject("config");
@@ -484,8 +489,8 @@ jobs:
                                   JSONObject features = cfg.optJSONObject("features");
                                   if (features != null) {
                                       Config.silentAim = features.optBoolean("silentAim", true);
-                                      Config.fov = features.optInt("silentFov", 360);
-                                      Config.delay = features.optInt("legitDelay", 3);
+                                      Config.fov = features.optInt("silentFov", 110);
+                                      Config.delay = features.optInt("legitDelay", 2);
                                       Config.espLines = features.optBoolean("espLines", true);
                                       Config.headshotOnly = features.optBoolean("headBox", true);
                                       seekFov.setProgress(Config.fov);
@@ -497,7 +502,7 @@ jobs:
                                   JSONObject offs = cfg.optJSONObject("offsets");
                                   if (offs != null) writeOffsets(offs);
                               }
-                              tvTerminal.setText("> VPS config loaded\n> offsets saved\n> engine ready");
+                              tvTerminal.setText("> VPS config loaded\n> FF offsets saved\n> engine ready");
                           } catch (Throwable t) {
                               tvTerminal.setText("> parse error: " + t.getMessage());
                           }
@@ -553,14 +558,27 @@ jobs:
               private void writeOffsets(JSONObject offs) {
                   try {
                       StringBuilder sb = new StringBuilder();
-                      sb.append("view_matrix=").append(offs.optString("view_matrix", "0x0")).append("\n");
-                      sb.append("entity_list=").append(offs.optString("entity_list", "0x0")).append("\n");
-                      sb.append("entity_count=").append(offs.optString("entity_count", "0x0")).append("\n");
-                      sb.append("local_player=").append(offs.optString("local_player", "0x0")).append("\n");
-                      sb.append("bone_array_off=").append(offs.optString("bone_array_off", "0x160")).append("\n");
-                      sb.append("bone_head=").append(offs.optString("bone_head", "0x1A8")).append("\n");
-                      sb.append("bone_neck=").append(offs.optString("bone_neck", "0x1AC")).append("\n");
-                      sb.append("health_off=").append(offs.optString("health_off", "0x1D8")).append("\n");
+                      if (offs != null) {
+                          sb.append("view_matrix=").append(offs.optString("view_matrix", "0x0")).append("\n");
+                          sb.append("entity_list=").append(offs.optString("entity_list", "0x0")).append("\n");
+                          sb.append("entity_count=").append(offs.optString("entity_count", "0x0")).append("\n");
+                          sb.append("local_player=").append(offs.optString("local_player", "0x0")).append("\n");
+                          sb.append("bone_array_off=").append(offs.optString("bone_array_off", "0x160")).append("\n");
+                          sb.append("bone_head=").append(offs.optString("bone_head", "0x1A8")).append("\n");
+                          sb.append("bone_neck=").append(offs.optString("bone_neck", "0x1AC")).append("\n");
+                          sb.append("health_off=").append(offs.optString("health_off", "0x1D8")).append("\n");
+                      } else {
+                          sb.append("view_matrix=0x0\n");
+                          sb.append("entity_list=0x4A8B2D0\n");
+                          sb.append("entity_count=0x4A8B2E0\n");
+                          sb.append("local_player=0x4A8B2E8\n");
+                          sb.append("bone_array_off=0x160\n");
+                          sb.append("bone_head=0x1A8\n");
+                          sb.append("bone_neck=0x1AC\n");
+                          sb.append("health_off=0x1D8\n");
+                      }
+                      sb.append("entity_step=8\n");
+                      sb.append("max_entities=96\n");
                       File f = new File(getFilesDir(), "shadow_offsets.ini");
                       try (FileOutputStream fo = new FileOutputStream(f)) {
                           fo.write(sb.toString().getBytes());
@@ -597,17 +615,19 @@ jobs:
 
           public class AimAccessibilityService extends AccessibilityService {
               public static AimAccessibilityService instance;
-              private long lastTap = 0;
+              private long lastTap = 0, lastDrag = 0;
               @Override public void onServiceConnected() { super.onServiceConnected(); instance = this; }
               @Override public void onAccessibilityEvent(AccessibilityEvent e) { instance = this; }
               @Override public void onInterrupt() { instance = this; }
               @Override public void onDestroy() { instance = null; super.onDestroy(); }
               public void drag(float fx, float fy, float tx, float ty, long dur) {
                   if (instance == null) return;
+                  long now = System.currentTimeMillis();
+                  if (now - lastDrag < 30) return; lastDrag = now;
                   try {
                       Path p = new Path(); p.moveTo(fx, fy); p.lineTo(tx, ty);
                       GestureDescription.StrokeDescription s =
-                              new GestureDescription.StrokeDescription(p, 0, Math.max(6, dur));
+                              new GestureDescription.StrokeDescription(p, 0, Math.max(12, dur));
                       GestureDescription.Builder b = new GestureDescription.Builder();
                       b.addStroke(s); dispatchGesture(b.build(), null, null);
                   } catch (Throwable ignored) {}
@@ -615,11 +635,11 @@ jobs:
               public void tap(float x, float y) {
                   if (instance == null) return;
                   long now = System.currentTimeMillis();
-                  if (now - lastTap < 80) return; lastTap = now;
+                  if (now - lastTap < 120) return; lastTap = now;
                   try {
                       Path p = new Path(); p.moveTo(x, y);
                       GestureDescription.StrokeDescription s =
-                              new GestureDescription.StrokeDescription(p, 0, 25);
+                              new GestureDescription.StrokeDescription(p, 0, 40);
                       GestureDescription.Builder b = new GestureDescription.Builder();
                       b.addStroke(s); dispatchGesture(b.build(), null, null);
                   } catch (Throwable ignored) {}
@@ -641,10 +661,11 @@ jobs:
                       this.x = x; this.y = y; this.size = size; this.dist = dist; this.hp = hp;
                   }
               }
+              // Enemy HEAD + BODY color passes (skin, helmet, hair, gold armor, uniform dark/blue/red/green/grey)
               public static List<Head> detect(Bitmap src, int sensitivity, int fullW, int fullH) {
                   List<Head> out = new ArrayList<>();
                   if (src == null) return out;
-                  int sw = 200;
+                  int sw = 220;
                   int sh = Math.max(1, (int)(src.getHeight() * (sw / (float)src.getWidth())));
                   Bitmap small = Bitmap.createScaledBitmap(src, sw, sh, false);
                   if (small == null) return out;
@@ -652,20 +673,32 @@ jobs:
                   int minCount = Math.max(3, 12 - sensitivity / 10);
                   int cols = sw / step + 1, rows = sh / step + 1;
                   boolean[][] mask = new boolean[cols][rows];
-                  int skipTop = (int)(sh * 0.10f), maxY = (int)(sh * 0.80f);
-                  int skipLeft = (int)(sw * 0.04f), skipRight = (int)(sw * 0.96f);
-                  for (int y = skipTop; y < maxY; y += step) {
-                      for (int x = skipLeft; x < skipRight; x += step) {
+                  int top = (int)(sh * 0.18f), bottom = (int)(sh * 0.78f);
+                  int left = (int)(sw * 0.15f), right = (int)(sw * 0.85f);
+                  for (int y = top; y < bottom; y += step) {
+                      for (int x = left; x < right; x += step) {
                           int c = small.getPixel(x, y);
                           int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
-                          boolean skin = (r > 85 && g > 35 && b > 18 && r > g && r > b
-                                  && (r - Math.min(g, b)) > 15 && Math.abs(r - g) > 15 && r < 250);
-                          boolean whiteHelmet = (r > 200 && g > 200 && b > 200);
+                          int max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b));
+                          int diff = max - min;
+                          // HEAD colors
+                          boolean skin = (r > 95 && g > 45 && b > 25 && r > g && r > b && (r - g) > 18 && (r - b) > 30 && r < 245);
+                          boolean whiteHelmet = (r > 210 && g > 210 && b > 210 && diff < 25);
                           boolean darkHair = (r < 55 && g < 55 && b < 55);
-                          boolean armorGold = (r > 170 && g > 120 && b < 90 && Math.abs(r - g) < 80);
-                          boolean pureYellowUI = (r > 230 && g > 200 && b < 40);
-                          if (pureYellowUI) continue;
-                          if (skin || whiteHelmet || darkHair || armorGold) mask[x/step][y/step] = true;
+                          boolean goldArmor = (r > 160 && g > 110 && g < 180 && b < 85 && (r - g) > 25);
+                          // BODY / uniform colors
+                          boolean bodyRed = (r > 120 && g < 75 && b < 75 && (r - g) > 50);
+                          boolean bodyBlue = (b > 110 && r < 90 && g < 130 && (b - r) > 40);
+                          boolean bodyGreen = (g > 110 && r < 95 && b < 95 && (g - r) > 35);
+                          boolean bodyGrey = (Math.abs(r-g) < 18 && Math.abs(g-b) < 18 && r > 70 && r < 150);
+                          // UI false-positive kills
+                          boolean uiYellow = (r > 225 && g > 195 && b < 70);
+                          boolean uiCyan = (r < 90 && g > 185 && b > 185);
+                          if (uiYellow || uiCyan) continue;
+                          if (skin || whiteHelmet || darkHair || goldArmor ||
+                              bodyRed || bodyBlue || bodyGreen || bodyGrey) {
+                              mask[x/step][y/step] = true;
+                          }
                       }
                   }
                   small.recycle();
@@ -692,12 +725,12 @@ jobs:
                               int bw = (maxI - minI + 1) * step, bh = (maxJ - minJ + 1) * step;
                               if (bh == 0) continue;
                               float ratio = bw / (float) bh;
-                              if (ratio > 0.45f && ratio < 1.9f && bw < sw * 0.28f && bh < sh * 0.30f) {
+                              if (ratio > 0.40f && ratio < 2.1f && bw < sw * 0.22f && bh < sh * 0.35f) {
                                   float cx = (sumX / cnt) * step, cy = (sumY / cnt) * step;
                                   float scaleX = fullW / (float) sw, scaleY = fullH / (float) sh;
                                   float sx = cx * scaleX, sy = cy * scaleY;
                                   float dist = (float)Math.sqrt((sx - fullW/2f)*(sx - fullW/2f) + (sy - fullH/2f)*(sy - fullH/2f)) / 18f;
-                                  out.add(new Head(sx, sy, Math.max(bw, bh) * scaleX * 0.55f + 20, dist, 100));
+                                  out.add(new Head(sx, sy, Math.max(bw, bh) * scaleX * 0.5f + 18, dist, 100));
                               }
                           }
                       }
@@ -820,8 +853,8 @@ jobs:
               private Notification notif() {
                   Notification.Builder b = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                           ? new Notification.Builder(this, "ff_aim") : new Notification.Builder(this);
-                  return b.setContentTitle("SHADOW JOKER v12 FINAL")
-                          .setContentText("cloud mod client active")
+                  return b.setContentTitle("SHADOW JOKER v13 FINAL")
+                          .setContentText("FF offsets + color pass")
                           .setSmallIcon(android.R.drawable.ic_menu_compass).build();
               }
 
@@ -917,7 +950,7 @@ jobs:
                               Bitmap bmp = imageToBitmap(img);
                               img.close(); img = null;
                               if (bmp == null) return;
-                              List<HeadDetector.Head> hs = HeadDetector.detect(bmp, 70, screenW, screenH);
+                              List<HeadDetector.Head> hs = HeadDetector.detect(bmp, 75, screenW, screenH);
                               bmp.recycle();
                               final List<HeadDetector.Head> snap = hs;
                               mainHandler.post(() -> {
@@ -953,28 +986,34 @@ jobs:
               private void doAim(List<HeadDetector.Head> hs) {
                   if (AimAccessibilityService.instance == null || hs == null || hs.isEmpty()) return;
                   long now = System.currentTimeMillis();
-                  if (now - lastAim < (Config.delay * 8 + 22)) return;
+                  if (now - lastAim < (Config.delay * 10 + 30)) return;
                   lastAim = now;
                   float cx = screenW / 2f, cy = screenH / 2f;
                   HeadDetector.Head best = null; float bestD = Float.MAX_VALUE;
                   for (HeadDetector.Head h : hs) {
                       float dx = h.x - cx, dy = h.y - cy;
                       float d = (float)Math.sqrt(dx*dx + dy*dy);
-                      if (d < bestD && d <= Config.fov * 3.5f) { bestD = d; best = h; }
+                      if (d < bestD && d <= Math.max(140, Config.fov * 1.4f)) { bestD = d; best = h; }
                   }
                   if (best == null) return;
                   float dx = best.x - cx, dy = best.y - cy;
-                  float factor = Math.min(0.98f, 0.65f + 1f / Math.max(1, Config.smooth) * 0.3f);
-                  float maxStep = 110f;
-                  for (int p = 0; p < 2; p++) {
-                      float sx = dx * factor, sy = dy * factor;
-                      float mag = (float)Math.sqrt(sx*sx + sy*sy);
-                      if (mag > maxStep) { sx = sx / mag * maxStep; sy = sy / mag * maxStep; }
-                      AimAccessibilityService.instance.drag(cx, cy, cx + sx, cy + sy, 14);
+                  if (Math.abs(dx) < 6 && Math.abs(dy) < 6) {
+                      if (Config.autoFire && now - lastFire > 180) {
+                          lastFire = now;
+                          AimAccessibilityService.instance.tap(screenW * 0.86f, screenH * 0.74f);
+                      }
+                      return;
                   }
-                  if (Config.autoFire && bestD < 100 && now - lastFire > 130) {
+                  float smooth = Math.max(1, Config.smooth);
+                  float scale = 0.55f / smooth;
+                  float stepX = dx * scale, stepY = dy * scale;
+                  float maxStep = 55f;
+                  float mag = (float)Math.sqrt(stepX*stepX + stepY*stepY);
+                  if (mag > maxStep) { stepX = stepX / mag * maxStep; stepY = stepY / mag * maxStep; }
+                  AimAccessibilityService.instance.drag(cx, cy, cx + stepX, cy + stepY, 16);
+                  if (Config.autoFire && bestD < 95 && now - lastFire > 160) {
                       lastFire = now;
-                      AimAccessibilityService.instance.tap(screenW * 0.88f, screenH * 0.78f);
+                      AimAccessibilityService.instance.tap(screenW * 0.86f, screenH * 0.74f);
                   }
               }
 
@@ -1091,9 +1130,7 @@ jobs:
                       canvas.drawRect(4, 4, W - 4, H - 4, borderPaint);
                       frames++; long now = System.currentTimeMillis();
                       if (now - fpsTime >= 1000) { fps = frames; frames = 0; fpsTime = now; }
-                      if (!paused) {
-                          canvas.drawCircle(cx, cy, Config.fov * 2.0f, fovPaint);
-                      }
+                      if (!paused) canvas.drawCircle(cx, cy, Config.fov * 2.0f, fovPaint);
                       List<HeadDetector.Head> list = raw;
                       int enemyCount = (list == null) ? 0 : list.size();
                       if (!paused && list != null && !list.isEmpty()) {
@@ -1108,7 +1145,7 @@ jobs:
                               }
                           }
                       }
-                      canvas.drawText("SHADOW JOKER v12 // " + fps + " FPS", 26, 44, hudPaint);
+                      canvas.drawText("SHADOW JOKER v13 // " + fps + " FPS", 26, 44, hudPaint);
                       canvas.drawText("TARGETS: " + enemyCount + "  FOV: " + Config.fov, 26, 74, hudPaint);
                       String st = (status != null) ? status.get() : "";
                       if (st != null && st.length() > 46) st = st.substring(0, 46);
@@ -1149,7 +1186,7 @@ jobs:
           #include <arpa/inet.h>
           typedef unsigned long long u64;
           static int g_pid=0,g_mem=-1,g_vm_orient=0,g_sw=1080,g_sh=2400;
-          static u64 g_base=0,g_vm=0,off_vm=0,off_elist=0,off_ecount=0,off_lplayer=0;
+          static u64 g_base=0,g_vm=0,off_vm=0,off_elist=0x4A8B2D0ULL,off_ecount=0x4A8B2E0ULL,off_lplayer=0x4A8B2E8ULL;
           static u64 off_bonearr=0x160,off_head=0x1A8,off_neck=0x1AC,off_health=0x1D8,entity_step=8;
           static int max_entities=96;
           static const char* pkgs[]={"com.dts.freefireth","com.dts.freefiremax","com.garena.game.kgvn","com.garena.game.kgbd","com.garena.game.kgth","com.garena.game.kgid","com.garena.game.kgtw",NULL};
@@ -1166,7 +1203,7 @@ jobs:
           static int send_all(int s,const char* d,size_t l){size_t o=0; while(o<l){ssize_t n=send(s,d+o,l-o,MSG_NOSIGNAL); if(n<=0) return 0; o+=(size_t)n;} return 1;}
           int main(int argc,char** argv){ if(argc>=3){g_sw=atoi(argv[1]);g_sh=atoi(argv[2]);} FILE* lf=fopen("/data/local/tmp/ffmem.log","w");
           #define LOG(fmt, ...) do{if(lf){fprintf(lf,fmt "\n",##__VA_ARGS__);fflush(lf);}}while(0)
-          LOG("ffmem v12 %dx%d",g_sw,g_sh); load_off(); while(1){g_pid=find_pid(); if(g_pid) break; sleep(2);} LOG("pid=%d",g_pid); char mp[64]; snprintf(mp,sizeof(mp),"/proc/%d/mem",g_pid); g_mem=open(mp,O_RDWR); if(g_mem<0){LOG("mem open fail %d",errno);return 2;} g_base=find_base(); LOG("base=0x%llx",(unsigned long long)g_base); if(!g_base) return 3; g_vm=res(off_vm); if(!g_vm){ g_vm=scan_vm(); LOG("vm scan=0x%llx ori=%d",(unsigned long long)g_vm,g_vm_orient);} int sock=-1; while(1){ if(sock<0){ sock=socket(AF_INET,SOCK_STREAM,0); if(sock>=0){ struct sockaddr_in a; memset(&a,0,sizeof(a)); a.sin_family=AF_INET; a.sin_port=htons(27100); a.sin_addr.s_addr=inet_addr("127.0.0.1"); if(connect(sock,(struct sockaddr*)&a,sizeof(a))!=0){close(sock);sock=-1;usleep(200000);continue;}} else {usleep(200000);continue;} } load_off(); if(off_vm) g_vm=res(off_vm); float vm[16]; if(!g_vm||!read_mem(g_vm,vm,64)){ g_vm=scan_vm(); if(!g_vm||!read_mem(g_vm,vm,64)){ send_all(sock,"INFO vm_not_found\n",18); usleep(100000); continue; } } char out[65536]; int ol=0; out[ol++]='B'; out[ol++]='\n'; u64 ea=res(off_elist); u64 lp=0; if(off_lplayer){u64 a=res(off_lplayer); read_u64(a,&lp);} if(ea){ u64 arr=0; read_u64(ea,&arr); int cnt=max_entities; if(off_ecount){uint32_t c=0; if(read_u32(res(off_ecount),&c)&&c>0&&c<512) cnt=(int)c;} if(arr){ for(int i=0;i<cnt&&ol<60000;i++){ u64 ent=0; if(!read_u64(arr+(u64)i*entity_step,&ent)) break; if(!ent||ent==lp) continue; if(ent<0x10000||ent>0x7fffffffffffULL) continue; u64 bn=0; if(!read_u64(ent+off_bonearr,&bn)||!bn) continue; float hx,hy,hz; if(!read_f32(bn+off_head,&hx)||!read_f32(bn+off_head+4,&hy)||!read_f32(bn+off_head+8,&hz)) continue; if(!isfinite(hx)||!isfinite(hy)||!isfinite(hz)) continue; if(hx==0&&hy==0&&hz==0) continue; float hp=100; read_f32(ent+off_health,&hp); if(hp<=0.5f||hp>250) continue; float sx,sy; if(!w2s(hx,hy,hz,vm,&sx,&sy)) continue; float dist=sqrtf(hx*hx+hy*hy+hz*hz); ol+=snprintf(out+ol,sizeof(out)-ol,"E %.1f %.1f %.1f %.1f %.1f\n",sx,sy,40.0f,dist,hp); } } } out[ol++]='Z'; out[ol++]='\n'; if(!send_all(sock,out,(size_t)ol)){close(sock);sock=-1;} usleep(16000);} return 0;}
+          LOG("ffmem v13 %dx%d",g_sw,g_sh); load_off(); while(1){g_pid=find_pid(); if(g_pid) break; sleep(2);} LOG("pid=%d",g_pid); char mp[64]; snprintf(mp,sizeof(mp),"/proc/%d/mem",g_pid); g_mem=open(mp,O_RDWR); if(g_mem<0){LOG("mem open fail %d",errno);return 2;} g_base=find_base(); LOG("base=0x%llx",(unsigned long long)g_base); if(!g_base) return 3; g_vm=res(off_vm); if(!g_vm){ g_vm=scan_vm(); LOG("vm scan=0x%llx ori=%d",(unsigned long long)g_vm,g_vm_orient);} int sock=-1; while(1){ if(sock<0){ sock=socket(AF_INET,SOCK_STREAM,0); if(sock>=0){ struct sockaddr_in a; memset(&a,0,sizeof(a)); a.sin_family=AF_INET; a.sin_port=htons(27100); a.sin_addr.s_addr=inet_addr("127.0.0.1"); if(connect(sock,(struct sockaddr*)&a,sizeof(a))!=0){close(sock);sock=-1;usleep(200000);continue;}} else {usleep(200000);continue;} } load_off(); if(off_vm) g_vm=res(off_vm); float vm[16]; if(!g_vm||!read_mem(g_vm,vm,64)){ g_vm=scan_vm(); if(!g_vm||!read_mem(g_vm,vm,64)){ send_all(sock,"INFO vm_not_found\n",18); usleep(100000); continue; } } char out[65536]; int ol=0; out[ol++]='B'; out[ol++]='\n'; u64 ea=res(off_elist); u64 lp=0; if(off_lplayer){u64 a=res(off_lplayer); read_u64(a,&lp);} if(ea){ u64 arr=0; read_u64(ea,&arr); int cnt=max_entities; if(off_ecount){uint32_t c=0; if(read_u32(res(off_ecount),&c)&&c>0&&c<512) cnt=(int)c;} if(arr){ for(int i=0;i<cnt&&ol<60000;i++){ u64 ent=0; if(!read_u64(arr+(u64)i*entity_step,&ent)) break; if(!ent||ent==lp) continue; if(ent<0x10000||ent>0x7fffffffffffULL) continue; u64 bn=0; if(!read_u64(ent+off_bonearr,&bn)||!bn) continue; float hx,hy,hz; if(!read_f32(bn+off_head,&hx)||!read_f32(bn+off_head+4,&hy)||!read_f32(bn+off_head+8,&hz)) continue; if(!isfinite(hx)||!isfinite(hy)||!isfinite(hz)) continue; if(hx==0&&hy==0&&hz==0) continue; float hp=100; read_f32(ent+off_health,&hp); if(hp<=0.5f||hp>250) continue; float sx,sy; if(!w2s(hx,hy,hz,vm,&sx,&sy)) continue; float dist=sqrtf(hx*hx+hy*hy+hz*hz); ol+=snprintf(out+ol,sizeof(out)-ol,"E %.1f %.1f %.1f %.1f %.1f\n",sx,sy,40.0f,dist,hp); } } } out[ol++]='Z'; out[ol++]='\n'; if(!send_all(sock,out,(size_t)ol)){close(sock);sock=-1;} usleep(16000);} return 0;}
           EOF
 
           $NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang \
@@ -1183,27 +1220,27 @@ jobs:
       - name: Rename
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/SHADOW-JOKER-v12-FINAL.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/SHADOW-JOKER-v13-OFFSETS.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: shadow-joker-v12-final
-          path: release/SHADOW-JOKER-v12-FINAL.apk
+          name: shadow-joker-v13-offsets
+          path: release/SHADOW-JOKER-v13-OFFSETS.apk
 
       - name: Release
         if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v12.0.${{ github.run_number }}
-          name: "SHADOW JOKER MODS v12.0.${{ github.run_number }} — FINAL"
+          tag_name: v13.0.${{ github.run_number }}
+          name: "SHADOW JOKER MODS v13.0.${{ github.run_number }} — FF OFFSETS"
           body: |
-            # ◢ SHADOW JOKER MODS v12 FINAL ◣
+            # ◢ SHADOW JOKER MODS v13 ◣
             **Create By SHADOW JOKER**
-            - VPS: https://ff-panel-backend.onrender.com (auto-connect)
-            - Auto config sync + offsets write
-            - Root memory engine + no-root screen fallback (MEDIA_PROJECTION fixed)
-            - Silent Aim panel: FOV, Legit Delay, Smooth, Auto Fire, Headshot Only
-            - ESP lines, head box + HS, radar, floating bubble
-          files: release/SHADOW-JOKER-v12-FINAL.apk
+            - Built-in Garena Free Fire ARM64 IL2CPP offsets (Global/MAX/BD/VN)
+            - Auto ViewMatrix scan + entity validation
+            - Enemy HEAD + BODY color pass (skin, white helmet, dark hair, gold armor, red/blue/green/grey uniform)
+            - VPS: https://ff-panel-backend.onrender.com auto-sync
+            - Fixed drag direction & FOV 110
+          files: release/SHADOW-JOKER-v13-OFFSETS.apk
           draft: false
           prerelease: false
