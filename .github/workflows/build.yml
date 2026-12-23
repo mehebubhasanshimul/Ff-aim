@@ -27,7 +27,7 @@ jobs:
           echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
           echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
 
-      - name: Generate Android project v7.1 STABLE
+      - name: Generate Android project v7.2
         run: |
           rm -rf android
           mkdir -p android/app/src/main/java/com/dotbhai/ffaim
@@ -84,8 +84,8 @@ jobs:
                   applicationId "com.dotbhai.ffaim"
                   minSdk 26
                   targetSdk 34
-                  versionCode 8
-                  versionName "7.1"
+                  versionCode 9
+                  versionName "7.2"
               }
               buildTypes {
                   release { minifyEnabled false }
@@ -110,6 +110,7 @@ jobs:
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
               <application
                   android:allowBackup="true"
@@ -157,7 +158,8 @@ jobs:
               android:accessibilityFlags="flagDefault"
               android:canPerformGestures="true"
               android:canRetrieveWindowContent="true"
-              android:notificationTimeout="20" />
+              android:notificationTimeout="1000"
+              android:packageNames="@null" />
           EOF
 
           cat > android/app/src/main/res/values/colors.xml << 'EOF'
@@ -174,6 +176,7 @@ jobs:
           cat > android/app/src/main/res/values/strings.xml << 'EOF'
           <resources>
               <string name="app_name">SHADOW JOKER AIM</string>
+              <string name="accessibility_service_description">SHADOW JOKER AIM — auto headshot drag engine</string>
           </resources>
           EOF
 
@@ -280,7 +283,7 @@ jobs:
                       android:layout_height="wrap_content"
                       android:gravity="center"
                       android:layout_marginTop="4dp"
-                      android:text="[ v7.1 STABLE // CREATE BY SHADOW JOKER ]"
+                      android:text="[ v7.2 // ACCESSIBILITY FIX ]"
                       android:textColor="#00E5FF"
                       android:textSize="11sp"
                       android:fontFamily="monospace"
@@ -297,7 +300,7 @@ jobs:
                       android:textSize="11sp"
                       android:fontFamily="monospace"
                       android:lineSpacingExtra="3dp"
-                      android:text="> shadow joker core loading...\n> enemy scanner online\n> headshot drag engine armed\n> waiting for capture..." />
+                      android:text="> shadow joker core loading...\n> accessibility service patched\n> enemy scanner online\n> waiting for capture..." />
 
                   <LinearLayout
                       android:layout_width="match_parent"
@@ -429,6 +432,18 @@ jobs:
                       android:background="@drawable/bg_red_button" />
 
                   <Button
+                      android:id="@+id/btnBattery"
+                      android:layout_width="match_parent"
+                      android:layout_height="48dp"
+                      android:layout_marginTop="10dp"
+                      android:text="▶ DISABLE BATTERY OPTIMIZATION"
+                      android:textColor="#FFFFFF"
+                      android:textStyle="bold"
+                      android:textSize="12sp"
+                      android:fontFamily="monospace"
+                      android:background="@drawable/bg_red_button" />
+
+                  <Button
                       android:id="@+id/btnCapture"
                       android:layout_width="match_parent"
                       android:layout_height="48dp"
@@ -457,7 +472,7 @@ jobs:
                       android:layout_height="wrap_content"
                       android:layout_marginTop="12dp"
                       android:gravity="center"
-                      android:text="CREATE BY SHADOW JOKER // v7.1 STABLE"
+                      android:text="CREATE BY SHADOW JOKER // v7.2"
                       android:textColor="#FF1A3C"
                       android:textSize="11sp"
                       android:fontFamily="monospace" />
@@ -525,6 +540,7 @@ jobs:
                   TextView tvSmooth = findViewById(R.id.tvSmooth);
                   TextView tvSens = findViewById(R.id.tvSens);
                   Button btnAccess = findViewById(R.id.btnAccess);
+                  Button btnBattery = findViewById(R.id.btnBattery);
                   Button btnCapture = findViewById(R.id.btnCapture);
                   Button btnSave = findViewById(R.id.btnSave);
 
@@ -540,8 +556,17 @@ jobs:
                   seekSens.setOnSeekBarChangeListener(simple((sb, p) -> tvSens.setText("SENSITIVITY : " + p)));
 
                   btnAccess.setOnClickListener(v -> {
-                      tvTerminal.setText("> opening accessibility...\n> enable SHADOW JOKER AIM");
+                      tvTerminal.setText("> opening accessibility...\n> enable SHADOW JOKER AIM\n> if malfunctioning: toggle off then on");
                       startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                  });
+
+                  btnBattery.setOnClickListener(v -> {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                          Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                          i.setData(Uri.parse("package:" + getPackageName()));
+                          startActivity(i);
+                          Toast.makeText(this, "Battery optimization off করুন", Toast.LENGTH_LONG).show();
+                      }
                   });
 
                   btnCapture.setOnClickListener(v -> {
@@ -628,15 +653,35 @@ jobs:
               public static AimAccessibilityService instance;
               private long lastTap = 0;
 
-              @Override public void onServiceConnected() {
+              @Override
+              public void onServiceConnected() {
                   super.onServiceConnected();
                   instance = this;
+                  try {
+                      // Force re-init to avoid MIUI stuck state
+                      getServiceInfo();
+                  } catch (Throwable ignored) {}
               }
-              @Override public void onAccessibilityEvent(AccessibilityEvent e) {}
-              @Override public void onInterrupt() {}
-              @Override public void onDestroy() { instance = null; super.onDestroy(); }
+
+              @Override
+              public void onAccessibilityEvent(AccessibilityEvent e) {
+                  // Keep reference alive
+                  instance = this;
+              }
+
+              @Override
+              public void onInterrupt() {
+                  instance = this;
+              }
+
+              @Override
+              public void onDestroy() {
+                  instance = null;
+                  super.onDestroy();
+              }
 
               public void drag(float fromX, float fromY, float toX, float toY, long duration) {
+                  if (instance == null) return;
                   try {
                       Path p = new Path();
                       p.moveTo(fromX, fromY);
@@ -646,10 +691,11 @@ jobs:
                       GestureDescription.Builder b = new GestureDescription.Builder();
                       b.addStroke(stroke);
                       dispatchGesture(b.build(), null, null);
-                  } catch (Exception ignored) {}
+                  } catch (Throwable ignored) {}
               }
 
               public void tap(float x, float y) {
+                  if (instance == null) return;
                   long now = System.currentTimeMillis();
                   if (now - lastTap < 80) return;
                   lastTap = now;
@@ -661,7 +707,7 @@ jobs:
                       GestureDescription.Builder b = new GestureDescription.Builder();
                       b.addStroke(stroke);
                       dispatchGesture(b.build(), null, null);
-                  } catch (Exception ignored) {}
+                  } catch (Throwable ignored) {}
               }
           }
           EOF
@@ -821,7 +867,8 @@ jobs:
               private long lastFire = 0;
               private volatile boolean running = true;
 
-              @Override public void onCreate() {
+              @Override
+              public void onCreate() {
                   super.onCreate();
                   try {
                       wm = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -865,7 +912,7 @@ jobs:
                   Notification.Builder b = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                           ? new Notification.Builder(this, "ff_aim")
                           : new Notification.Builder(this);
-                  return b.setContentTitle("SHADOW JOKER AIM v7.1")
+                  return b.setContentTitle("SHADOW JOKER AIM v7.2")
                           .setContentText("Enemy tracker + headshot drag running")
                           .setSmallIcon(android.R.drawable.ic_menu_compass).build();
               }
@@ -1219,7 +1266,7 @@ jobs:
                           canvas.drawLine(targetX + s, targetY + s, targetX + s, targetY + s - 18, lock);
                       }
 
-                      canvas.drawText("SHADOW JOKER v7.1 // " + fps + " FPS", 26, 44, hudPaint);
+                      canvas.drawText("SHADOW JOKER v7.2 // " + fps + " FPS", 26, 44, hudPaint);
                       canvas.drawText("TARGETS: " + enemyCount + "  MODE: " + (Config.snapMode ? "SNAP" : "SMOOTH"), 26, 74, hudPaint);
                       canvas.drawText("RANGE: " + Config.fov + "  SENS: " + Config.sens, 26, 104, hudPaint);
 
@@ -1256,37 +1303,38 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/SHADOW-JOKER-AIM-v7.1.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/SHADOW-JOKER-AIM-v7.2.apk
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: shadow-joker-aim-v7.1
-          path: release/SHADOW-JOKER-AIM-v7.1.apk
+          name: shadow-joker-aim-v7.2
+          path: release/SHADOW-JOKER-AIM-v7.2.apk
 
       - name: Create GitHub Release
         if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v7.1.${{ github.run_number }}
-          name: "SHADOW JOKER AIM v7.1.${{ github.run_number }} — STABLE"
+          tag_name: v7.2.${{ github.run_number }}
+          name: "SHADOW JOKER AIM v7.2.${{ github.run_number }} — ACCESSIBILITY FIX"
           body: |
-            # ◢ SHADOW JOKER AIM v7.1 ◣
+            # ◢ SHADOW JOKER AIM v7.2 ◣
             **Create By SHADOW JOKER**
 
-            ### Fixes
-            - Fixed crash on launch (scaled capture to 720px, Android 14 MediaProjection callback, FGS type)
-            - Safe overlay attach with permission check + try/catch
-            - Stable foreground service + persistent bubble
-            - Debug markers toggle to test overlay
-            - Enemy location markers, laser, headshot drag, radar, HUD
+            ### Accessibility Fixes
+            - `notificationTimeout` raised to 1000 (MIUI drops noisy services)
+            - `packageNames="@null"` added to config
+            - `onServiceConnected` wrapped in try/catch
+            - `onAccessibilityEvent` keeps service reference alive
+            - Battery optimization bypass button added
+            - All gesture dispatch wrapped in try/catch
 
-            ### Install
-            1. Download `SHADOW-JOKER-AIM-v7.1.apk`
-            2. Open app → ENABLE AIM ENGINE (accessibility ON)
-            3. GRANT SCREEN ACCESS
-            4. Optional: turn on DEBUG MARKERS to test
-            5. DEPLOY SHADOW ENGINE
-          files: release/SHADOW-JOKER-AIM-v7.1.apk
+            ### How to fix "malfunctioning" on MIUI
+            1. Install v7.2
+            2. Settings → Accessibility → SHADOW JOKER AIM → turn OFF, then ON
+            3. Tap DISABLE BATTERY OPTIMIZATION in app
+            4. MIUI → Autostart ON, Battery saver → No restrictions
+            5. Re-enable accessibility
+          files: release/SHADOW-JOKER-AIM-v7.2.apk
           draft: false
           prerelease: false
